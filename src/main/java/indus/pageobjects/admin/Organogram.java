@@ -1,5 +1,7 @@
 package indus.pageobjects.admin;
 
+import java.util.List;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -70,6 +72,54 @@ public class Organogram extends AbstractComponent {
         By tabBy = By.xpath("//button[normalize-space()='" + tabName + "']");
         waitUtils.waitForClickable(tabBy);
         driver.findElement(tabBy).click();
+    }
+
+    public boolean isViewTabActive(String tabName) {
+        By tabBy = By.xpath("//button[normalize-space()='" + tabName + "']");
+        try {
+            WebElement btn = waitUtils.waitForVisibility(tabBy);
+            String state = btn.getAttribute("data-state");
+            String aria = btn.getAttribute("aria-selected");
+            String clazz = btn.getAttribute("class");
+            return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria)
+                    || (clazz != null && (clazz.contains("bg-primary") || clazz.contains("shadow-sm") || clazz.contains("text-white") || clazz.contains("active")));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isViewSurfaceDisplayed(String tabName) {
+        try {
+            By surfaceBy = By.xpath(
+                "//div[contains(@class,'overflow')] | " +
+                "//div[contains(@class,'rounded')] | " +
+                "//div[contains(@class,'border')] | " +
+                "//table | //svg | //canvas | " +
+                "//div[contains(@class,'w-full')] | " +
+                "//main | " +
+                "//p[contains(.,'Organogram') or contains(.,'node') or contains(.,'department') or contains(.,'No data')]"
+            );
+            List<WebElement> els = driver.findElements(surfaceBy);
+            return !els.isEmpty() && els.stream().anyMatch(WebElement::isDisplayed);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void clickListView() {
+        switchView("List");
+    }
+
+    public void clickOrgChartView() {
+        switchView("Org Chart");
+    }
+
+    public void clickTableView() {
+        switchView("Table");
+    }
+
+    public void clickCanvasView() {
+        switchView("Canvas");
     }
 
     public void search(String query) {

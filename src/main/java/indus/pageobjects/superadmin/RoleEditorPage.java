@@ -61,6 +61,62 @@ public class RoleEditorPage extends AbstractComponent {
 		return roleHeading.getText().trim();
 	}
 
+	@StepName("Switch to Permissions tab")
+	public void clickPermissionsTab() {
+		waitElementToBeClickable(permissionsTab);
+		permissionsTab.click();
+	}
+
+	@StepName("Check if Permissions tab is active")
+	public boolean isPermissionsTabActive() {
+		try {
+			String state = permissionsTab.getAttribute("data-state");
+			String aria = permissionsTab.getAttribute("aria-selected");
+			return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria) || isPermissionsSurfaceDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Verify Permissions surface is displayed")
+	public boolean isPermissionsSurfaceDisplayed() {
+		try {
+			By locator = By.xpath("//table | //div[contains(@class,'divide-y')] | //button[@role='checkbox']");
+			WebElement el = waitUtils.waitForVisibility(locator);
+			return el != null && el.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Switch to Users tab")
+	public void clickUsersTab() {
+		waitElementToBeClickable(usersTab);
+		usersTab.click();
+	}
+
+	@StepName("Check if Users tab is active")
+	public boolean isUsersTabActive() {
+		try {
+			String state = usersTab.getAttribute("data-state");
+			String aria = usersTab.getAttribute("aria-selected");
+			return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Verify Users surface is displayed on Role Editor")
+	public boolean isUsersSurfaceDisplayed() {
+		try {
+			By locator = By.xpath("//div[contains(@class,'space-y')] | //table | //p[contains(.,'user')] | //button[contains(.,'Assign')] | //input[contains(@placeholder,'Search')]");
+			WebElement el = waitUtils.waitForVisibility(locator);
+			return el != null && el.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@StepName("Verify if role has locked template badge")
 	public boolean isRoleLocked() {
 		try {

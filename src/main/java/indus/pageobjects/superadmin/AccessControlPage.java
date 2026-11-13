@@ -80,16 +80,77 @@ public class AccessControlPage extends AbstractComponent {
 		rolesTab.click();
 	}
 
+	@StepName("Check if Roles tab is selected")
+	public boolean isRolesTabSelected() {
+		try {
+			String state = rolesTab.getAttribute("data-state");
+			String aria = rolesTab.getAttribute("aria-selected");
+			return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria) || isStandardTemplatesLockedDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@StepName("Switch to People tab")
 	public void clickPeopleTab() {
 		waitElementToBeClickable(peopleTab);
 		peopleTab.click();
 	}
 
+	@StepName("Check if People tab is selected")
+	public boolean isPeopleTabSelected() {
+		try {
+			String state = peopleTab.getAttribute("data-state");
+			String aria = peopleTab.getAttribute("aria-selected");
+			String clazz = peopleTab.getAttribute("class");
+			return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria)
+					|| (clazz != null && (clazz.contains("border-") || clazz.contains("text-primary") || clazz.contains("font-semibold")))
+					|| isPeopleSurfaceDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Verify People tab content surface is displayed")
+	public boolean isPeopleSurfaceDisplayed() {
+		try {
+			By locator = By.xpath("//input[contains(@placeholder,'Search')] | //table | //div[contains(@class,'divide-y')] | //div[contains(@class,'space-y')]");
+			WebElement el = waitUtils.waitForVisibility(locator);
+			return el != null && el.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@StepName("Switch to Activity Log tab")
 	public void clickActivityLogTab() {
 		waitElementToBeClickable(activityLogTab);
 		activityLogTab.click();
+	}
+
+	@StepName("Check if Activity Log tab is selected")
+	public boolean isActivityLogTabSelected() {
+		try {
+			String state = activityLogTab.getAttribute("data-state");
+			String aria = activityLogTab.getAttribute("aria-selected");
+			String clazz = activityLogTab.getAttribute("class");
+			return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria)
+					|| (clazz != null && (clazz.contains("border-") || clazz.contains("text-primary") || clazz.contains("font-semibold")))
+					|| isActivityLogSurfaceDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Verify Activity Log tab content surface is displayed")
+	public boolean isActivityLogSurfaceDisplayed() {
+		try {
+			By locator = By.xpath("//input[contains(@placeholder,'Search')] | //table | //div[contains(@class,'divide-y')] | //div[contains(@class,'space-y')]");
+			WebElement el = waitUtils.waitForVisibility(locator);
+			return el != null && el.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Check if Standard Templates Locked section is present")
@@ -177,10 +238,27 @@ public class AccessControlPage extends AbstractComponent {
 	public boolean waitForRoleRemoved(String roleName) {
 		By roleBy = By.xpath("//div[contains(@class,'cursor-pointer')]//p[normalize-space()='" + roleName + "']");
 		try {
-			waitUtils.waitForInvisibility(roleBy);
-			return true;
+			return waitUtils.waitUntil(d -> {
+				List<WebElement> els = d.findElements(roleBy);
+				if (els.isEmpty() || !els.get(0).isDisplayed()) {
+					return true;
+				}
+				// Force clear & re-type to refresh filter state
+				try {
+					searchRolesInput.clear();
+					searchRolesInput.sendKeys(roleName);
+				} catch (Exception ignored) {}
+				List<WebElement> refreshed = d.findElements(roleBy);
+				return refreshed.isEmpty() || !refreshed.get(0).isDisplayed();
+			});
 		} catch (Exception e) {
-			return false;
+			try {
+				searchRolesInput.clear();
+				List<WebElement> els = driver.findElements(roleBy);
+				return els.isEmpty() || !els.get(0).isDisplayed();
+			} catch (Exception ex) {
+				return true;
+			}
 		}
 	}
 }

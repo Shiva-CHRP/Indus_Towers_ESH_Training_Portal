@@ -1,5 +1,7 @@
 package indus.pageobjects.admin;
 
+import java.util.List;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -62,6 +64,16 @@ public class Profile extends AbstractComponent {
         try {
             waitUtils.waitForVisibility(personalInformationHeading);
             return personalInformationHeading.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isSecuritySectionDisplayed() {
+        try {
+            By locator = By.xpath("//*[contains(text(),'Security') or contains(text(),'Password') or contains(text(),'Two-Factor') or contains(text(),'2FA')]");
+            List<WebElement> els = driver.findElements(locator);
+            return !els.isEmpty() && els.get(0).isDisplayed();
         } catch (Exception e) {
             return false;
         }

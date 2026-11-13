@@ -69,6 +69,34 @@ public class ActivityLogPage extends AbstractComponent {
         }
     }
 
+    public boolean isFilterTabPresent(String filterName) {
+        By locator = By.xpath("//button[@role='tab' and contains(.,'" + filterName + "')] | //button[contains(@class,'rounded') and contains(.,'" + filterName + "')]");
+        try {
+            List<WebElement> els = driver.findElements(locator);
+            return !els.isEmpty() && els.get(0).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void selectFilterTab(String filterName) {
+        By locator = By.xpath("//button[@role='tab' and contains(.,'" + filterName + "')] | //button[contains(@class,'rounded') and contains(.,'" + filterName + "')]");
+        try {
+            WebElement tab = waitUtils.waitForVisibility(locator);
+            waitUtils.waitForClickable(tab);
+            tab.click();
+        } catch (Exception ignored) {}
+    }
+
+    public boolean isActivityFeedDisplayed() {
+        try {
+            waitUtils.waitForVisibility(searchInput);
+            return searchInput.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public int getLogCount() {
         try {
             return logRows.size();

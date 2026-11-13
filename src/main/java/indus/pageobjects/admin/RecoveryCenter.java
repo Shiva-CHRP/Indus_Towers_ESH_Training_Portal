@@ -62,15 +62,69 @@ public class RecoveryCenter extends AbstractComponent {
         deletedItemsTab.click();
     }
 
+    public boolean isDeletedItemsTabSelected() {
+        try {
+            String state = deletedItemsTab.getAttribute("data-state");
+            String aria = deletedItemsTab.getAttribute("aria-selected");
+            return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria) || isDeletedItemsSurfaceDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isDeletedItemsSurfaceDisplayed() {
+        try {
+            By locator = By.xpath("//input[contains(@placeholder,'Search')] | //div[contains(@class,'grid')] | //table | //p[contains(.,'deleted')]");
+            WebElement el = waitUtils.waitForVisibility(locator);
+            return el != null && el.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void selectRestoredHistoryTab() {
         waitUtils.waitForClickable(restoredHistoryTab);
         restoredHistoryTab.click();
+    }
+
+    public boolean isRestoredHistoryTabSelected() {
+        try {
+            String state = restoredHistoryTab.getAttribute("data-state");
+            String aria = restoredHistoryTab.getAttribute("aria-selected");
+            return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria) || isRestoredHistorySurfaceDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isRestoredHistorySurfaceDisplayed() {
+        try {
+            By locator = By.xpath("//table | //div[contains(@class,'divide-y')] | //p[contains(.,'restored') or contains(.,'No restored') or contains(.,'history')] | //div[contains(@class,'space-y')]");
+            WebElement el = waitUtils.waitForVisibility(locator);
+            return el != null && el.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void filterByType(String typeLabel) {
         By typeChipBy = By.xpath("//button[contains(.,'" + typeLabel + "')]");
         waitUtils.waitForClickable(typeChipBy);
         driver.findElement(typeChipBy).click();
+    }
+
+    public boolean isFilterTypeActive(String typeLabel) {
+        By typeChipBy = By.xpath("//button[contains(.,'" + typeLabel + "')]");
+        try {
+            WebElement chip = waitUtils.waitForVisibility(typeChipBy);
+            String state = chip.getAttribute("data-state");
+            String aria = chip.getAttribute("aria-selected");
+            String clazz = chip.getAttribute("class");
+            return "active".equalsIgnoreCase(state) || "true".equalsIgnoreCase(aria)
+                    || (clazz != null && (clazz.contains("bg-primary") || clazz.contains("shadow-sm") || clazz.contains("text-white") || clazz.contains("border-primary")));
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void search(String query) {

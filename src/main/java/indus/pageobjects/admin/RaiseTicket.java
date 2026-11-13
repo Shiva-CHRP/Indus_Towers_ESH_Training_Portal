@@ -68,9 +68,49 @@ public class RaiseTicket extends AbstractComponent {
         return raiseTicketHeading.getText().trim();
     }
 
+    public boolean isStatusTabPresent(String status) {
+        By locator = By.xpath("//button[contains(.,'" + status + "')] | //div[contains(@class,'cursor-pointer') and contains(.,'" + status + "')]");
+        try {
+            List<WebElement> els = driver.findElements(locator);
+            return !els.isEmpty() && els.get(0).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void selectStatusTab(String status) {
+        By locator = By.xpath("//button[contains(.,'" + status + "')] | //div[contains(@class,'cursor-pointer') and contains(.,'" + status + "')]");
+        try {
+            WebElement tab = waitUtils.waitForVisibility(locator);
+            waitUtils.waitForClickable(tab);
+            tab.click();
+        } catch (Exception ignored) {}
+    }
+
+    public boolean isTicketsSurfaceDisplayed() {
+        try {
+            waitUtils.waitForVisibility(searchInput);
+            return searchInput.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isNewTicketButtonPresent() {
+        By btnBy = By.xpath("//button[contains(.,'New Ticket') or contains(.,'Create Ticket') or contains(.,'+ Ticket')]");
+        try {
+            List<WebElement> els = driver.findElements(btnBy);
+            return !els.isEmpty() && els.get(0).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void openNewTicketModal() {
-        waitUtils.waitForClickable(newTicketButton);
-        newTicketButton.click();
+        By btnBy = By.xpath("//button[contains(.,'New Ticket') or contains(.,'Create Ticket') or contains(.,'+ Ticket')]");
+        WebElement btn = waitUtils.waitForVisibility(btnBy);
+        waitUtils.waitForClickable(btn);
+        btn.click();
         waitUtils.waitForVisibility(newTicketModalTitle);
     }
 

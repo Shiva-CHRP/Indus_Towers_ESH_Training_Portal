@@ -1,5 +1,7 @@
 package indus.pageobjects.admin;
 
+import java.util.List;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -49,6 +51,26 @@ public class SkillMatrix extends AbstractComponent {
         try {
             waitUtils.waitForVisibility(comingSoonBadge);
             return comingSoonBadge.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isCompetencyScaleDisplayed() {
+        try {
+            By locator = By.xpath("//*[contains(text(),'L1') or contains(text(),'Level 1') or contains(text(),'Competency')]");
+            List<WebElement> els = driver.findElements(locator);
+            return !els.isEmpty() && els.get(0).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isWorkflowSectionDisplayed() {
+        try {
+            By locator = By.xpath("//*[contains(text(),'Workflow') or contains(text(),'Operational') or contains(text(),'Step')]");
+            List<WebElement> els = driver.findElements(locator);
+            return !els.isEmpty() && els.get(0).isDisplayed();
         } catch (Exception e) {
             return false;
         }

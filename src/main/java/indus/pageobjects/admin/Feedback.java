@@ -32,8 +32,7 @@ public class Feedback extends AbstractComponent {
     private WebElement searchInput;
 
     public void goToFeedback() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/feedback");
+        openSidebarSection("Feedback", "/feedback");
         waitForPageLoaded();
     }
 

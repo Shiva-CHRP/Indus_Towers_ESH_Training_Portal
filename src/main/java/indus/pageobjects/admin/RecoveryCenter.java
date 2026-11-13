@@ -44,8 +44,7 @@ public class RecoveryCenter extends AbstractComponent {
     private List<WebElement> deletedItemCards;
 
     public void goToRecoveryCenter() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/recovery-center");
+        openSidebarSection("Recovery Center", "/recovery-center");
         waitForPageLoaded();
     }
 

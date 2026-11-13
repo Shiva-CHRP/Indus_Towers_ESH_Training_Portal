@@ -76,7 +76,7 @@ public class AdminPortalTest extends BaseTest {
 	@Test(priority = 4,groups = {"Sanity", "Regression"})
 	@TestInfo(module = "Department", description = "Verify Add Department popup opens.", priority = "Critical")
 	public void department_Add_Popup() {
-
+		department.goToDepartment();
 		AssertUtils.assertEquals(department.departmentAddButtonEnable(), true, "Add Department button is enabled.");
 		department.clickAddDepartment();
 		String addDepartmentModel = department.addDepartmentModel();
@@ -469,7 +469,7 @@ public class AdminPortalTest extends BaseTest {
 	@Test(priority = 34,groups = {"Sanity", "Regression"})
 	@TestInfo(module = "District", description = "Verify Add District popup opens.", priority = "Critical")
 	public void district_Add_Popup() {
-
+		district.goToDistrict();
 		AssertUtils.assertEquals(district.districtAddButtonEnable(), true, "Add District button is enabled.");
 		district.clickAddDistrict();
 		String addDistrictModel = district.addDistrictModel();
@@ -536,7 +536,7 @@ public class AdminPortalTest extends BaseTest {
 	@Test(priority = 39,groups = {"Sanity", "Regression"})
 	@TestInfo(module = "Site", description = "Verify Add Site popup opens.", priority = "Critical")
 	public void site_Add_Popup() {
-
+		site.goToSite();
 		AssertUtils.assertEquals(site.siteAddButtonEnable(), true, "Add Site button is enabled.");
 		site.clickAddSite();
 		String addSiteModel = site.addSiteModel();
@@ -731,9 +731,7 @@ public class AdminPortalTest extends BaseTest {
 	@DataProvider(name = "departmentHierarchy")
 	public Object[][] departmentHierarchy() {
 
-		String path = System.getProperty("user.dir") + "/src/main/resources/testdata/departmentHierarchy.json";
-
-		List<DepartmentData> dataList = TestDataUtil.getDepartmentHierarchy(path);
+		List<DepartmentData> dataList = TestDataUtil.getDepartmentHierarchy("departmentHierarchy.json");
 
 		Object[][] data = new Object[dataList.size()][1];
 
@@ -747,9 +745,7 @@ public class AdminPortalTest extends BaseTest {
 	@DataProvider(name = "designationHierarchy")
 	public Object[][] designationHierarchy() {
 
-		String path = System.getProperty("user.dir") + "/src/main/resources/testdata/designationHierarchy.json";
-
-		List<DesignationData> dataList = TestDataUtil.getDesignationHierarchy(path);
+		List<DesignationData> dataList = TestDataUtil.getDesignationHierarchy("designationHierarchy.json");
 
 		Object[][] data = new Object[dataList.size()][1];
 
@@ -763,9 +759,7 @@ public class AdminPortalTest extends BaseTest {
 	@DataProvider(name = "towerTypeHierarchy")
 	public Object[][] towerTypeHierarchy() {
 
-		String path = System.getProperty("user.dir") + "/src/main/resources/testdata/towerTypeHierarchy.json";
-
-		List<TowerTypeData> dataList = TestDataUtil.getTowerTypeHierarchy(path);
+		List<TowerTypeData> dataList = TestDataUtil.getTowerTypeHierarchy("towerTypeHierarchy.json");
 
 		Object[][] data = new Object[dataList.size()][1];
 
@@ -777,9 +771,7 @@ public class AdminPortalTest extends BaseTest {
 	}
 
 	public List<NationalData> getHierarchy() {
-		String path = System.getProperty("user.dir") + "/src/main/resources/testdata/geographyHierarchy.json";
-
-		return TestDataUtil.getGeographyHierarchy(path);
+		return TestDataUtil.getGeographyHierarchy("geographyHierarchy.json");
 	}
 
 	public String findClusterForDistrict(String districtName) {
@@ -881,9 +873,7 @@ public class AdminPortalTest extends BaseTest {
 	@DataProvider(name = "geographyHierarchy")
 	public Object[][] geographyHierarchy() {
 
-		String path = System.getProperty("user.dir") + "/src/main/resources/testdata/geographyHierarchy.json";
-
-		List<NationalData> dataList = TestDataUtil.getGeographyHierarchy(path);
+		List<NationalData> dataList = TestDataUtil.getGeographyHierarchy("geographyHierarchy.json");
 
 		Object[][] data = new Object[dataList.size()][1];
 

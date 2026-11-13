@@ -3,6 +3,7 @@ package indus.pageobjects.manager;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
@@ -44,7 +45,7 @@ public class ManagerTeamPage extends AbstractComponent {
     @FindBy(xpath = "//p[normalize-space()='Leaderboard']")
     private WebElement leaderboardHeader;
 
-    @FindBy(xpath = "//h3[normalize-space()='My Team']")
+    @FindBy(xpath = "//h3[translate(normalize-space(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ')='MY TEAM']")
     private WebElement myTeamHeader;
 
     @FindBy(xpath = "//button[contains(@class,'group') and .//span[contains(@class,'font-semibold')]]")
@@ -54,12 +55,21 @@ public class ManagerTeamPage extends AbstractComponent {
     private WebElement loaderSpinner;
 
     public void goToTeam() {
-        driver.get(driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "") + "/manager/team");
+        String currentUrl = driver.getCurrentUrl();
+        if (!currentUrl.contains("/manager/team") || currentUrl.matches(".*/manager/team/.+")) {
+            openSidebarSection("Overview", "/team");
+        }
         waitForPageLoaded();
     }
 
     public void waitForPageLoaded() {
         waitUtils.waitForVisibility(teamComplianceHeader);
+    }
+
+    public void scrollToMyTeam() {
+        waitUtils.waitForVisibility(myTeamHeader);
+        scrollToElement(myTeamHeader);
+        waitForTeamLoaded();
     }
 
     public String getWelcomeText() {
@@ -88,21 +98,32 @@ public class ManagerTeamPage extends AbstractComponent {
     }
 
     public void filterByStatus(String statusLabel) {
+        scrollToMyTeam();
         By chipLocator = By.xpath("//button[normalize-space()='" + statusLabel + "']");
         waitUtils.waitForClickable(chipLocator);
-        driver.findElement(chipLocator).click();
+        WebElement chip = driver.findElement(chipLocator);
+        scrollToElement(chip);
+        chip.click();
         waitForTeamLoaded();
     }
 
     public void searchMember(String query) {
+        scrollToMyTeam();
         waitUtils.waitForVisibility(searchInput);
-        searchInput.clear();
-        searchInput.sendKeys(query);
+        scrollToElement(searchInput);
+        searchInput.click();
+        searchInput.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.BACK_SPACE);
+        if (query != null && !query.isEmpty()) {
+            searchInput.sendKeys(query);
+        }
         waitForTeamLoaded();
     }
 
     public int getMemberCardCount() {
+        scrollToMyTeam();
         try {
+            waitUntil(d -> !memberCards.isEmpty());
+            scrollToElement(memberCards.get(0));
             return memberCards.size();
         } catch (Exception e) {
             return 0;
@@ -110,8 +131,11 @@ public class ManagerTeamPage extends AbstractComponent {
     }
 
     public MemberDetailPage selectMemberByIndex(int index) {
-        waitUtils.waitForVisibility(memberCards.get(index));
-        memberCards.get(index).click();
+        waitUntil(d -> memberCards.size() > index);
+        WebElement card = memberCards.get(index);
+        scrollToElement(card);
+        waitUtils.waitForClickable(card);
+        card.click();
         return new MemberDetailPage(driver);
     }
 

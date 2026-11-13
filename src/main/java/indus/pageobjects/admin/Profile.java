@@ -37,10 +37,10 @@ public class Profile extends AbstractComponent {
     @FindBy(xpath = "//input[@name='current' or @placeholder='Enter current password']")
     private WebElement currentPasswordInput;
 
-    @FindBy(xpath = "//input[@name='next' or @placeholder='Enter new password']")
+    @FindBy(xpath = "//input[@name='next' or @placeholder='Enter new password' or contains(@placeholder,'At least 6')] | //label[normalize-space()='New Password']/..//input")
     private WebElement newPasswordInput;
 
-    @FindBy(xpath = "//input[@name='confirm' or @placeholder='Confirm new password']")
+    @FindBy(xpath = "//input[@name='confirm' or @placeholder='Confirm new password' or contains(@placeholder,'Re-enter new password')] | //label[normalize-space()='Confirm New Password']/..//input")
     private WebElement confirmPasswordInput;
 
     @FindBy(xpath = "//button[@type='submit' and contains(.,'Update Password')]")
@@ -50,8 +50,7 @@ public class Profile extends AbstractComponent {
     private WebElement cancelModalBtn;
 
     public void goToProfile() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/profile");
+        openSidebarSection("Profile", "/profile");
         waitForPageLoaded();
     }
 

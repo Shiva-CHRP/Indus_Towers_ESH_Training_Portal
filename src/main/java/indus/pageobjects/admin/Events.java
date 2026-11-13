@@ -34,7 +34,7 @@ public class Events extends AbstractComponent {
     @FindBy(xpath = "//h2[normalize-space()='Create Event'] | //h3[normalize-space()='Create Event']")
     private WebElement createEventModalTitle;
 
-    @FindBy(xpath = "//input[@name='title' or contains(@placeholder,'Event title')]")
+    @FindBy(xpath = "//input[@name='title' or contains(@placeholder,'Event title') or contains(@placeholder,'event name') or contains(@placeholder,'Event name')]")
     private WebElement eventTitleInput;
 
     @FindBy(xpath = "//button[@type='submit' and contains(.,'Create Event')]")
@@ -47,8 +47,7 @@ public class Events extends AbstractComponent {
     private WebElement searchInput;
 
     public void goToEvents() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/events");
+        openSidebarSection("Events", "/events");
         waitForPageLoaded();
     }
 
@@ -83,11 +82,13 @@ public class Events extends AbstractComponent {
     }
 
     public void clickSubmitEvent() {
+        scrollToElement(createEventSubmitBtn);
         waitUtils.waitForClickable(createEventSubmitBtn);
         createEventSubmitBtn.click();
     }
 
     public void cancelCreateEvent() {
+        scrollToElement(cancelEventBtn);
         waitUtils.waitForClickable(cancelEventBtn);
         cancelEventBtn.click();
     }

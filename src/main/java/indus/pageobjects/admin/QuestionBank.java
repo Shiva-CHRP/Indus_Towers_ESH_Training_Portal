@@ -107,6 +107,35 @@ public class QuestionBank extends AbstractComponent {
 		}
 	}
 
+	@StepName("Select existing topic or create new topic in Question Form")
+	public void selectOrCreateTopic(String topicName) {
+		try {
+			By topicBtnBy = By.xpath("//button[contains(.,'topic') or contains(.,'Topic')]");
+			WebElement topicBtn = waitUtils.waitForVisibility(topicBtnBy);
+			waitElementToBeClickable(topicBtn);
+			try {
+				clickElement(topicBtn);
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(topicBtn);
+			}
+
+			By searchInputBy = By.xpath("//input[contains(@placeholder,'Search topics') or contains(@placeholder,'topic')]");
+			List<WebElement> inputs = driver.findElements(searchInputBy);
+			if (!inputs.isEmpty()) {
+				WebElement ti = inputs.get(0);
+				ti.clear();
+				ti.sendKeys(topicName);
+				Thread.sleep(600);
+			}
+
+			By optionBy = By.xpath("//div[@role='listbox']//*[contains(text(),'" + topicName + "')] | //li[contains(.,'" + topicName + "')] | //button[contains(.,'Create') or contains(.,'" + topicName + "')]");
+			List<WebElement> opts = driver.findElements(optionBy);
+			if (!opts.isEmpty()) {
+				clickElement(opts.get(0));
+			}
+		} catch (Exception ignored) {}
+	}
+
 	@StepName("Select correct answer choice (A, B, C, or D)")
 	public void selectCorrectAnswer(String letter) {
 		try {

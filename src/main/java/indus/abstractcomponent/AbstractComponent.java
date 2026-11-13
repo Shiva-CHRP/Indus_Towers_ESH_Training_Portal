@@ -33,6 +33,27 @@ public class AbstractComponent {
 		waitUtils.waitForBackdropToDisappear();
 	}
 
+	/**
+	 * Navigates via a sidebar menu link matching the visible label text, falling back to
+	 * a role-appropriate route relative to the current portal base URL.
+	 */
+	public void openSidebarSection(String menuLabel, String adminOrSuperAdminSubpath) {
+		By sidebarLinkBy = By.xpath("//a[.//span[normalize-space()='" + menuLabel + "']]");
+		List<WebElement> matches = driver.findElements(sidebarLinkBy);
+		for (WebElement link : matches) {
+			if (link.isDisplayed()) {
+				waitUtils.scrollIntoView(link);
+				waitUtils.clickElement(link);
+				return;
+			}
+		}
+		String currentUrl = driver.getCurrentUrl();
+		String rolePrefix = currentUrl.contains("/super-admin") ? "/super-admin"
+				: (currentUrl.contains("/manager") ? "/manager" : "/admin");
+		String base = currentUrl.split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
+		driver.get(base + rolePrefix + adminOrSuperAdminSubpath);
+	}
+
 	public void clickElement(WebElement element) {
 		waitUtils.clickElement(element);
 	}

@@ -68,6 +68,7 @@ public class Department extends AbstractComponent {
 	
 	// ── Modal & Fields ───────────────────────────────────────────────────
 	public boolean departmentAddButtonEnable() {
+		waitElementToAppear(departmentAdd);
 		return departmentAdd.isEnabled();
 	}
 	

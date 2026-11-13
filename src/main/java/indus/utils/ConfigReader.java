@@ -1,28 +1,32 @@
 package indus.utils;
 
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Properties;
 
 public class ConfigReader {
 
-	private static Properties prop = new Properties();
+	private static final Properties prop = new Properties();
 
 	static {
-		String basePath = System.getProperty("user.dir");
-		String globalPath = basePath + "/src/main/resources/testdata/GlobalData.properties";
-		String configPath = basePath + "/src/main/resources/testdata/config.properties";
+		reload();
+	}
 
-		try (FileInputStream fis = new FileInputStream(globalPath)) {
-			prop.load(fis);
+	/**
+	 * Loads configuration properties using AppPaths lookup order:
+	 * external config/ override -> workspace resources -> bundled classpath.
+	 */
+	public static synchronized void reload() {
+		prop.clear();
+		loadIntoProperties("testdata/GlobalData.properties");
+		loadIntoProperties("testdata/config.properties");
+	}
+
+	private static void loadIntoProperties(String resourcePath) {
+		try (InputStream is = AppPaths.openResource(resourcePath)) {
+			prop.load(is);
 		} catch (IOException e) {
-			System.err.println("Warning: Could not load GlobalData.properties: " + e.getMessage());
-		}
-
-		try (FileInputStream fis = new FileInputStream(configPath)) {
-			prop.load(fis);
-		} catch (Exception e) {
-			System.err.println("Warning: Could not load config.properties: " + e.getMessage());
+			System.err.println("Warning: Could not load " + resourcePath + ": " + e.getMessage());
 		}
 	}
 
@@ -88,7 +92,11 @@ public class ConfigReader {
 		if (env == null || env.trim().isEmpty()) {
 			env = prop.getProperty("default_env", "staging");
 		}
-		return env.trim().toLowerCase();
+		String normalized = env.trim().toLowerCase();
+		if ("stage".equals(normalized)) {
+			return "staging";
+		}
+		return normalized;
 	}
 
 	// Browser resolution

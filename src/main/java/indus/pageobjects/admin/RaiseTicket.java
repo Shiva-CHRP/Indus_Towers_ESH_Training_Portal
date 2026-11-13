@@ -48,15 +48,14 @@ public class RaiseTicket extends AbstractComponent {
     @FindBy(xpath = "//button[normalize-space()='Cancel']")
     private WebElement cancelTicketBtn;
 
-    @FindBy(xpath = "//input[contains(@placeholder,'Search tickets')]")
+    @FindBy(xpath = "//input[contains(@placeholder,'Search tickets') or contains(@placeholder,'Search by subject')]")
     private WebElement searchInput;
 
     @FindBy(xpath = "//tr[contains(@class,'hover:bg-')] | //div[contains(@class,'ticket-card')]")
     private List<WebElement> ticketRows;
 
     public void goToRaiseTicket() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/raise-ticket");
+        openSidebarSection("Raise Ticket", "/raise-ticket");
         waitForPageLoaded();
     }
 

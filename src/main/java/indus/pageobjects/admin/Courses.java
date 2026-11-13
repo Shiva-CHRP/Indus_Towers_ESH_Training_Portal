@@ -220,11 +220,180 @@ public class Courses extends AbstractComponent {
 	@StepName("Check if course card exists in catalog")
 	public boolean isCoursePresent(String courseTitle) {
 		try {
-			By cardBy = By.xpath("//div[contains(@class,'rounded') and .//h3[contains(.,'" + courseTitle + "')]]");
+			By cardBy = By.xpath("//div[contains(@class,'rounded') and (.//h3[contains(.,'" + courseTitle + "')] or .//span[contains(.,'" + courseTitle + "')] or .//div[contains(.,'" + courseTitle + "')])] ");
 			WebElement card = waitUtils.waitForVisibility(cardBy);
 			return card != null && card.isDisplayed();
 		} catch (Exception e) {
 			return false;
 		}
+	}
+
+	@StepName("Open course actions modal for specified course")
+	public void openCourseActions(String courseTitle) {
+		waitForBackdropToDisappear();
+		By actionsBtnBy = By.xpath(
+				"//div[contains(@class,'rounded') and (.//h3[contains(.,'" + courseTitle + "')] or .//span[contains(.,'" + courseTitle + "')] or .//div[contains(.,'" + courseTitle + "')])]//button[@aria-label='Course actions']"
+				+ " | //button[@aria-label='Course actions']");
+		WebElement actionsBtn = waitUtils.waitForVisibility(actionsBtnBy);
+		waitElementToBeClickable(actionsBtn);
+		try {
+			clickElement(actionsBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(actionsBtn);
+		}
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[contains(.,'Course') or contains(.,'Restore') or contains(.,'Edit') or contains(.,'Archive') or contains(.,'Delete')]"));
+	}
+
+	@StepName("Delete course with audit reason from actions modal")
+	public void deleteCourse(String courseTitle, String reason) {
+		openCourseActions(courseTitle);
+
+		// Click Delete Course option in the actions modal
+		By deleteOptionBy = By.xpath("//div[@role='dialog']//button[contains(.,'Delete Course')]");
+		WebElement deleteOption = waitUtils.waitForVisibility(deleteOptionBy);
+		waitElementToBeClickable(deleteOption);
+		try {
+			clickElement(deleteOption);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(deleteOption);
+		}
+
+		// Fill reason for deletion (requires at least 10 characters)
+		By reasonTextareaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why this course is being deleted') or contains(@class,'resize-none')]");
+		WebElement reasonInput = waitUtils.waitForVisibility(reasonTextareaBy);
+		reasonInput.clear();
+		String effectiveReason = (reason != null && reason.trim().length() >= 10)
+				? reason.trim()
+				: "Automated regression cleanup - course deletion verification";
+		reasonInput.sendKeys(effectiveReason);
+
+		// Click confirm Delete Course button
+		By confirmDeleteBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Delete Course') and not(@disabled)]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmDeleteBtnBy);
+		waitElementToBeClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Wait for deleted course card to disappear from catalog")
+	public boolean waitForCourseToDisappear(String courseTitle) {
+		By cardBy = By.xpath("//div[contains(@class,'rounded') and (.//h3[contains(.,'" + courseTitle + "')] or .//span[contains(.,'" + courseTitle + "')] or .//div[contains(.,'" + courseTitle + "')])] ");
+		try {
+			return waitUtils.waitForInvisibility(cardBy);
+		} catch (Exception e) {
+			return driver.findElements(cardBy).isEmpty();
+		}
+	}
+
+	@StepName("Switch to Archived courses tab")
+	public void selectArchivedTab() {
+		waitForBackdropToDisappear();
+		By archivedTabBy = By.xpath("//button[normalize-space()='Archived']");
+		WebElement tab = waitUtils.waitForVisibility(archivedTabBy);
+		waitElementToBeClickable(tab);
+		try {
+			clickElement(tab);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(tab);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Switch to All courses tab")
+	public void selectAllTab() {
+		waitForBackdropToDisappear();
+		By allTabBy = By.xpath("//button[normalize-space()='All']");
+		WebElement tab = waitUtils.waitForVisibility(allTabBy);
+		waitElementToBeClickable(tab);
+		try {
+			clickElement(tab);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(tab);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Edit course details from actions modal")
+	public void editCourseDetails(String courseTitle, String newTitle, String newLanguage, String newDescription) {
+		openCourseActions(courseTitle);
+
+		By editOptionBy = By.xpath("//div[@role='dialog']//button[contains(.,'Edit Course Details')]");
+		WebElement editOption = waitUtils.waitForVisibility(editOptionBy);
+		waitElementToBeClickable(editOption);
+		try {
+			clickElement(editOption);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(editOption);
+		}
+
+		if (newTitle != null && !newTitle.trim().isEmpty()) {
+			By titleBy = By.xpath("//div[@role='dialog']//input[@type='text']");
+			WebElement titleInput = waitUtils.waitForVisibility(titleBy);
+			titleInput.clear();
+			titleInput.sendKeys(newTitle.trim());
+		}
+
+		if (newDescription != null) {
+			By descBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Course description') or contains(@class,'resize-none')]");
+			List<WebElement> descs = driver.findElements(descBy);
+			if (!descs.isEmpty()) {
+				descs.get(0).clear();
+				descs.get(0).sendKeys(newDescription);
+			}
+		}
+
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[@type='submit' and (contains(.,'Save changes') or contains(.,'Save Changes'))]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitElementToBeClickable(saveBtn);
+		try {
+			clickElement(saveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(saveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Archive course from actions modal")
+	public void archiveCourse(String courseTitle) {
+		openCourseActions(courseTitle);
+
+		By archiveOptionBy = By.xpath("//div[@role='dialog']//button[contains(.,'Archive Course')]");
+		WebElement archiveOption = waitUtils.waitForVisibility(archiveOptionBy);
+		waitElementToBeClickable(archiveOption);
+		try {
+			clickElement(archiveOption);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(archiveOption);
+		}
+
+		By confirmArchiveBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Archive') and not(contains(.,'Cancel'))]");
+		WebElement confirmArchiveBtn = waitUtils.waitForVisibility(confirmArchiveBtnBy);
+		waitElementToBeClickable(confirmArchiveBtn);
+		try {
+			clickElement(confirmArchiveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmArchiveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Unarchive / restore course from archived tab")
+	public void unarchiveCourse(String courseTitle) {
+		selectArchivedTab();
+		openCourseActions(courseTitle);
+
+		By unarchiveOptionBy = By.xpath("//div[@role='dialog']//button[contains(.,'Unarchive Course') or contains(.,'Restore')]");
+		WebElement unarchiveOption = waitUtils.waitForVisibility(unarchiveOptionBy);
+		waitElementToBeClickable(unarchiveOption);
+		try {
+			clickElement(unarchiveOption);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(unarchiveOption);
+		}
+		waitForBackdropToDisappear();
 	}
 }

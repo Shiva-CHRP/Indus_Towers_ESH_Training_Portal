@@ -68,8 +68,11 @@ public class AssignTraining extends AbstractComponent {
 
 	public void goToAssignTraining() {
 		waitForBackdropToDisappear();
-		waitElementToBeClickable(assignTraining);
-		clickElement(assignTraining);
+		if (!driver.findElements(By.xpath("//a[.//span[normalize-space()='Assign Training']]")).isEmpty()) {
+			openSidebarSection("Assign Training", "/assign");
+		} else {
+			openSidebarSection("Assign", "/assign");
+		}
 		waitElementToAppear(assignTrainingName);
 	}
 
@@ -159,6 +162,108 @@ public class AssignTraining extends AbstractComponent {
 	public void clickOnViewDetailOnCard() {
 		waitElementToBeClickable(viewDetailBtn);
 		clickElement(viewDetailBtn);
+	}
+	
+	@StepName("Open assignment detail for specified course")
+	public void openCourseAssignmentDetail(String courseTitle) {
+		waitForBackdropToDisappear();
+		By detailBtnBy = By.xpath(
+				"//div[contains(@class,'rounded') and .//div[contains(.,'" + courseTitle + "')]]//button[contains(.,'View Detail')]"
+				+ " | //button[contains(normalize-space(),'View Detail')]");
+		WebElement btn = waitUtils.waitForVisibility(detailBtnBy);
+		waitElementToBeClickable(btn);
+		try {
+			clickElement(btn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(btn);
+		}
+		waitUtils.waitForVisibility(By.xpath("//button[contains(.,'Individuals')] | //button[contains(.,'Add Individuals')] | //h1"));
+	}
+
+	@StepName("Unassign first assigned member from course detail")
+	public void unassignFirstAssignedMember() {
+		waitForBackdropToDisappear();
+		By memberCheckboxBy = By.xpath(
+				"//input[@type='checkbox' and not(@disabled) and contains(@class,'accent-indus-green')]"
+				+ " | //table//tbody//tr//input[@type='checkbox' and not(@disabled)]"
+				+ " | //input[@type='checkbox' and not(@disabled)]");
+		List<WebElement> checkboxes = driver.findElements(memberCheckboxBy);
+		if (checkboxes.isEmpty()) {
+			throw new IllegalStateException("No enrolled learners available to unassign");
+		}
+
+		// Select the target member checkbox
+		WebElement targetCb = checkboxes.get(checkboxes.size() > 1 ? checkboxes.size() - 1 : 0);
+		scrollToElement(targetCb);
+		if (!targetCb.isSelected()) {
+			waitUtils.clickUsingJS(targetCb);
+		}
+
+		// Click the red 'Delete <count>' toolbar button
+		By deleteActionBtnBy = By.xpath("//button[contains(.,'Delete') and .//*[local-name()='svg']]");
+		WebElement deleteActionBtn = waitUtils.waitForVisibility(deleteActionBtnBy);
+		waitElementToBeClickable(deleteActionBtn);
+		try {
+			clickElement(deleteActionBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(deleteActionBtn);
+		}
+
+		// Confirm in dialog: 'Remove <count>'
+		By confirmModalRemoveBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Remove') and not(@disabled)]");
+		WebElement confirmRemoveBtn = waitUtils.waitForVisibility(confirmModalRemoveBtnBy);
+		waitElementToBeClickable(confirmRemoveBtn);
+		try {
+			clickElement(confirmRemoveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmRemoveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Unassign specific learner by Employee ID or Name")
+	public void unassignLearnerByEmployeeId(String empIdOrName) {
+		waitForBackdropToDisappear();
+		By rowCheckboxBy = By.xpath(
+				"//tr[contains(.,'" + empIdOrName + "')]//input[@type='checkbox' and not(@disabled)]"
+				+ " | //div[contains(@class,'divide-y')]//div[contains(.,'" + empIdOrName + "')]//input[@type='checkbox' and not(@disabled)]");
+		WebElement targetCb = waitUtils.waitForVisibility(rowCheckboxBy);
+		scrollToElement(targetCb);
+		if (!targetCb.isSelected()) {
+			waitUtils.clickUsingJS(targetCb);
+		}
+
+		By deleteActionBtnBy = By.xpath("//button[contains(.,'Delete') and .//*[local-name()='svg']]");
+		WebElement deleteActionBtn = waitUtils.waitForVisibility(deleteActionBtnBy);
+		waitElementToBeClickable(deleteActionBtn);
+		try {
+			clickElement(deleteActionBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(deleteActionBtn);
+		}
+
+		By confirmModalRemoveBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Remove') and not(@disabled)]");
+		WebElement confirmRemoveBtn = waitUtils.waitForVisibility(confirmModalRemoveBtnBy);
+		waitElementToBeClickable(confirmRemoveBtn);
+		try {
+			clickElement(confirmRemoveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmRemoveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Get count of enrolled individual learners in detail view")
+	public int getEnrolledLearnersCount() {
+		try {
+			By indTabBy = By.xpath("//button[contains(.,'Individuals (')]");
+			WebElement tab = waitUtils.waitForVisibility(indTabBy);
+			String text = tab.getText();
+			String countStr = text.replaceAll("[^0-9]", "");
+			return countStr.isEmpty() ? 0 : Integer.parseInt(countStr);
+		} catch (Exception e) {
+			return 0;
+		}
 	}
 	
 	public boolean addIndividualsButton() {

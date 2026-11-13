@@ -41,8 +41,7 @@ public class ActivityLogPage extends AbstractComponent {
     private List<WebElement> logRows;
 
     public void goToActivityLog() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/super-admin/activity-log");
+        openSidebarSection("Activity Log", "/activity-log");
         waitForPageLoaded();
     }
 

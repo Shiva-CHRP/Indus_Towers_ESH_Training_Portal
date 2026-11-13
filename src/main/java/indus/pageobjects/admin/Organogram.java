@@ -43,8 +43,7 @@ public class Organogram extends AbstractComponent {
     private WebElement searchInput;
 
     public void goToOrganogram() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/organogram");
+        openSidebarSection("Organogram", "/organogram");
         waitForPageLoaded();
     }
 

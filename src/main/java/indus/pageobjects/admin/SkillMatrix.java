@@ -32,8 +32,7 @@ public class SkillMatrix extends AbstractComponent {
     private WebElement comingSoonBadge;
 
     public void goToSkillMatrix() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/skill-matrix");
+        openSidebarSection("Skill Matrix", "/skill-matrix");
         waitForPageLoaded();
     }
 

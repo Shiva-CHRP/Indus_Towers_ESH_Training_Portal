@@ -33,7 +33,7 @@ public class RoleEditorPage extends AbstractComponent {
 	@FindBy(xpath = "//button[@role='tab' and contains(.,'Users')]")
 	private WebElement usersTab;
 
-	@FindBy(xpath = "//button[contains(@aria-label,'Back') or .//*[local-name()='svg']]")
+	@FindBy(xpath = "//button[contains(normalize-space(.),'Back to Roles') or contains(@aria-label,'Back')] | //a[contains(normalize-space(.),'Back to Roles')]")
 	private WebElement backButton;
 
 	@StepName("Verify if Role Editor is loaded")
@@ -41,6 +41,15 @@ public class RoleEditorPage extends AbstractComponent {
 		try {
 			waitElementToAppear(roleHeading);
 			return roleHeading.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	/** Quick non-blocking check whether the browser is already on the Role Editor view. */
+	public boolean isOnRoleEditorScreen() {
+		try {
+			return permissionsTab.isDisplayed() && usersTab.isDisplayed();
 		} catch (Exception e) {
 			return false;
 		}
@@ -63,10 +72,24 @@ public class RoleEditorPage extends AbstractComponent {
 
 	@StepName("Toggle permission checkbox for a feature")
 	public void toggleFeatureCheckbox(String featureName) {
-		By checkboxBy = By.xpath("//div[.//span[normalize-space()='" + featureName + "'] or .//p[normalize-space()='" + featureName + "']]//button[@role='checkbox']");
+		By checkboxBy = By.xpath(
+				"(//*[self::span or self::p or self::td or self::div][normalize-space(.)='" + featureName + "']"
+						+ "[not(.//*[normalize-space(.)='" + featureName + "'])]"
+						+ "/ancestor::*[.//button[@role='checkbox']][1]//button[@role='checkbox'])[1]");
 		WebElement cb = waitUtils.waitForVisibility(checkboxBy);
+		scrollToElement(cb);
 		waitElementToBeClickable(cb);
 		cb.click();
+	}
+
+	/** Quick non-blocking check whether a Save changes button is rendered. */
+	public boolean isSaveButtonVisible() {
+		try {
+			return !driver.findElements(By.xpath("//button[contains(.,'Save changes')]")).isEmpty()
+					&& saveChangesButton.isDisplayed();
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Check if Save Changes button is enabled")

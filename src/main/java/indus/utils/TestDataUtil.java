@@ -1,7 +1,7 @@
 package indus.utils;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -28,15 +28,32 @@ import indus.pojo.UserData;
 public class TestDataUtil {
 
 	private static final ObjectMapper mapper = new ObjectMapper();
-	private static final String BASE_TESTDATA_PATH = System.getProperty("user.dir") + "/src/main/resources/testdata/";
 	private static JsonNode testData;
 
 	static {
-		try {
-			String path = BASE_TESTDATA_PATH + "testdata.json";
-			testData = mapper.readTree(new File(path));
+		try (InputStream is = openTestDataStream("testdata.json")) {
+			testData = mapper.readTree(is);
 		} catch (IOException e) {
 			System.err.println("Warning: testdata.json could not be loaded: " + e.getMessage());
+		}
+	}
+
+	private static InputStream openTestDataStream(String fileNameOrPath) throws IOException {
+		String normalized = fileNameOrPath.replace('\\', '/');
+		int idx = normalized.lastIndexOf("/testdata/");
+		if (idx >= 0) {
+			normalized = normalized.substring(idx + 1);
+		} else if (!normalized.contains("/")) {
+			normalized = "testdata/" + normalized;
+		}
+		return AppPaths.openResource(normalized);
+	}
+
+	private static <T> T readValue(String fileNameOrPath, TypeReference<T> typeRef, String label) {
+		try (InputStream is = openTestDataStream(fileNameOrPath)) {
+			return mapper.readValue(is, typeRef);
+		} catch (IOException e) {
+			throw new RuntimeException("Failed to read " + label + ": " + fileNameOrPath, e);
 		}
 	}
 
@@ -67,18 +84,12 @@ public class TestDataUtil {
 
 	// ── Generic File Loader ──────────────────────────────────────────────
 	public static <T> List<T> loadList(String fileName, TypeReference<List<T>> typeRef) {
-		try {
-			File file = new File(BASE_TESTDATA_PATH + fileName);
-			return mapper.readValue(file, typeRef);
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to read JSON file: " + fileName, e);
-		}
+		return readValue(fileName, typeRef, "JSON list file");
 	}
 
 	public static <T> T loadObject(String fileName, Class<T> clazz) {
-		try {
-			File file = new File(BASE_TESTDATA_PATH + fileName);
-			return mapper.readValue(file, clazz);
+		try (InputStream is = openTestDataStream(fileName)) {
+			return mapper.readValue(is, clazz);
 		} catch (IOException e) {
 			throw new RuntimeException("Failed to read JSON object from: " + fileName, e);
 		}
@@ -86,35 +97,19 @@ public class TestDataUtil {
 
 	// ── Master Taxonomies (Hierarchy) ───────────────────────────────────
 	public static List<DepartmentData> getDepartmentHierarchy(String filePath) {
-		try {
-			return mapper.readValue(new File(filePath), new TypeReference<List<DepartmentData>>() {});
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to read department JSON file", e);
-		}
+		return readValue(filePath, new TypeReference<List<DepartmentData>>() {}, "department JSON file");
 	}
 
 	public static List<DesignationData> getDesignationHierarchy(String filePath) {
-		try {
-			return mapper.readValue(new File(filePath), new TypeReference<List<DesignationData>>() {});
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to read designation JSON file", e);
-		}
+		return readValue(filePath, new TypeReference<List<DesignationData>>() {}, "designation JSON file");
 	}
 
 	public static List<TowerTypeData> getTowerTypeHierarchy(String filePath) {
-		try {
-			return mapper.readValue(new File(filePath), new TypeReference<List<TowerTypeData>>() {});
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to read tower type JSON file", e);
-		}
+		return readValue(filePath, new TypeReference<List<TowerTypeData>>() {}, "tower type JSON file");
 	}
 
 	public static List<NationalData> getGeographyHierarchy(String filePath) {
-		try {
-			return mapper.readValue(new File(filePath), new TypeReference<List<NationalData>>() {});
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to read geography JSON file", e);
-		}
+		return readValue(filePath, new TypeReference<List<NationalData>>() {}, "geography JSON file");
 	}
 
 	// ── Operational & Role POJOs ────────────────────────────────────────

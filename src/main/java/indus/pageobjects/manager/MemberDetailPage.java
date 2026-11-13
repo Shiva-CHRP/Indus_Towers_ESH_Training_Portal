@@ -54,10 +54,16 @@ public class MemberDetailPage extends AbstractComponent {
 
     public int getAssignedCoursesCount() {
         try {
+            waitUtils.waitForVisibility(By.xpath("//*[translate(normalize-space(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ')='ASSIGNED COURSES']"));
             return courseCards.size();
         } catch (Exception e) {
             return 0;
         }
+    }
+
+    public void scrollToAssignedCourses() {
+        WebElement section = waitUtils.waitForVisibility(By.xpath("//*[translate(normalize-space(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ')='ASSIGNED COURSES']"));
+        scrollToElement(section);
     }
 
     public boolean isCourseListed(String courseTitle) {

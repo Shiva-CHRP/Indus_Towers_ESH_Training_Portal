@@ -63,6 +63,7 @@ public class District extends AbstractComponent {
 	}
 
 	public boolean districtAddButtonEnable() {
+		waitElementToAppear(districtAdd);
 		boolean isEnabled = districtAdd.isEnabled();
 		return isEnabled;
 	}

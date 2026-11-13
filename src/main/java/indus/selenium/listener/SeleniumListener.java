@@ -2,6 +2,7 @@ package indus.selenium.listener;
 
 import java.time.LocalTime;
 
+import org.openqa.selenium.NoAlertPresentException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.events.WebDriverListener;
@@ -31,6 +32,14 @@ public class SeleniumListener implements WebDriverListener {
 		 * block e.printStackTrace(); }
 		 */
 		try {
+			// Skip page-load JS checks and screenshots while a native browser alert is open so ChromeDriver doesn't auto-dismiss it
+			if (driver != null) {
+				try {
+					driver.switchTo().alert();
+					return;
+				} catch (NoAlertPresentException ignored) {
+				}
+			}
 
 //			ExtentTest test = ExtentTestManager.getTest();
 //

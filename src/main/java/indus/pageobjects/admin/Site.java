@@ -66,6 +66,7 @@ public class Site extends AbstractComponent {
 	}
 
 	public boolean siteAddButtonEnable() {
+		waitElementToAppear(siteAdd);
 		boolean isEnabled = siteAdd.isEnabled();
 		return isEnabled;
 	}

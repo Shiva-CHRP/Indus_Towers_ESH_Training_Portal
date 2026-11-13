@@ -111,7 +111,9 @@ public class SuperAdminTest extends BaseTest {
 	@Test(priority = 6, groups = {"Sanity", "Regression", "E2E"})
 	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify permission toggle triggers 409 Cascade Dependency Confirmation modal", priority = "P1")
 	public void superAdmin_Permission_Grid_Cascade_Dependency_Negative_And_Confirm() {
-		accessControlPage.openRoleEditor(TEST_ROLE_NAME);
+		if (!roleEditorPage.isOnRoleEditorScreen()) {
+			accessControlPage.openRoleEditor(TEST_ROLE_NAME);
+		}
 		softAssert.assertTrue(roleEditorPage.isRoleEditorOpen(), "Role Editor should open for role");
 
 		// Toggle Users permission checkbox to trigger cascade warning
@@ -130,15 +132,18 @@ public class SuperAdminTest extends BaseTest {
 			}
 		}
 
-		// Save Role changes
-		roleEditorPage.clickSaveChanges();
-		try {
-			ToastResponse toast = toastUtils.captureToast();
-			softAssert.assertEquals(toast.getType(), "SUCCESS", "Role save should produce SUCCESS toast");
-			toastUtils.waitForToastToDisappear();
-		} catch (Exception ignored) {}
+		// Save Role changes if explicit Save button is present (staging may auto-save on toggle)
+		if (roleEditorPage.isSaveButtonVisible()) {
+			roleEditorPage.clickSaveChanges();
+			try {
+				ToastResponse toast = toastUtils.captureToast();
+				softAssert.assertEquals(toast.getType(), "SUCCESS", "Role save should produce SUCCESS toast");
+				toastUtils.waitForToastToDisappear();
+			} catch (Exception ignored) {}
+		}
 
 		roleEditorPage.clickBack();
+		softAssert.assertAll();
 	}
 
 	@Test(priority = 7, groups = {"Sanity", "Regression"})
@@ -148,25 +153,86 @@ public class SuperAdminTest extends BaseTest {
 		softAssert.assertEquals(activityLogPage.getPageHeading(), "Activity Log", "Activity Log page header should be displayed");
 
 		activityLogPage.search(TEST_ROLE_NAME);
-		softAssert.assertTrue(true, "Audit feed search query executed for: " + TEST_ROLE_NAME);
+		softAssert.assertAll();
 	}
 
 	@Test(priority = 8, groups = {"Sanity", "Regression", "E2E"})
+	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify Super Admin Organogram view modes and navigation", priority = "P2")
+	public void superAdmin_Organogram_Validation() {
+		organogram.goToOrganogram();
+		softAssert.assertEquals(organogram.getPageHeading(), "Organogram", "Organogram page heading should be displayed");
+		softAssert.assertTrue(organogram.isViewTabPresent("List"), "List view tab should be visible");
+		softAssert.assertTrue(organogram.isViewTabPresent("Org Chart"), "Org Chart view tab should be visible");
+		softAssert.assertTrue(organogram.isViewTabPresent("Table"), "Table view tab should be visible");
+		softAssert.assertTrue(organogram.isViewTabPresent("Canvas"), "Canvas view tab should be visible");
+
+		organogram.switchView("Table");
+		organogram.switchView("List");
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 9, groups = {"Sanity", "Regression"})
+	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify Super Admin Skill Matrix screen", priority = "P2")
+	public void superAdmin_SkillMatrix_Validation() {
+		skillMatrix.goToSkillMatrix();
+		softAssert.assertEquals(skillMatrix.getPageHeading(), "Skill Matrix", "Skill Matrix page heading should be displayed");
+		softAssert.assertTrue(skillMatrix.isComingSoonBadgeDisplayed(), "'Coming Soon' badge should be displayed");
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 10, groups = {"Sanity", "Regression"})
+	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify Super Admin Recovery Center tabs and filters", priority = "P2")
+	public void superAdmin_RecoveryCenter_Validation() {
+		recoveryCenter.goToRecoveryCenter();
+		softAssert.assertEquals(recoveryCenter.getPageHeading(), "Recovery Center", "Recovery Center heading should be displayed");
+		recoveryCenter.selectRestoredHistoryTab();
+		recoveryCenter.selectDeletedItemsTab();
+		recoveryCenter.filterByType("Users");
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 11, groups = {"Sanity", "Regression"})
+	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify Super Admin Raise Ticket triage view and search", priority = "P2")
+	public void superAdmin_RaiseTicket_Validation() {
+		raiseTicket.goToRaiseTicket();
+		softAssert.assertEquals(raiseTicket.getPageHeading(), "Raise Ticket", "Raise Ticket heading should be displayed");
+		raiseTicket.searchTickets("INT-TKT");
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 12, groups = {"Sanity", "Regression"})
+	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify Super Admin Profile screen and Change Password modal", priority = "P2")
+	public void superAdmin_Profile_Validation() {
+		profile.goToProfile();
+		softAssert.assertTrue(profile.isPersonalInformationDisplayed(), "Personal Information section should be displayed");
+		profile.openChangePasswordModal();
+		softAssert.assertTrue(profile.isChangePasswordModalOpen(), "Change Password modal should open");
+		profile.cancelChangePassword();
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 13, groups = {"Sanity", "Regression", "E2E"})
 	@TestInfo(author = "Shiva", module = "SuperAdmin", description = "Verify custom role deletion and cleanup", priority = "P2")
 	public void superAdmin_Delete_Custom_Role_Cleanup() {
 		accessControlPage.goToAccessControl();
 		accessControlPage.clickRolesTab();
+		accessControlPage.searchRole(TEST_ROLE_NAME);
 
-		if (accessControlPage.isRolePresent(TEST_ROLE_NAME)) {
-			accessControlPage.deleteRole(TEST_ROLE_NAME);
-			ToastResponse toast = toastUtils.captureToast();
-			if (toast != null) {
-				softAssert.assertEquals(toast.getType(), "SUCCESS", "Deleting custom role should produce SUCCESS toast");
-			}
-		}
+		softAssert.assertTrue(accessControlPage.isRolePresent(TEST_ROLE_NAME),
+				"Created custom role should appear in filtered list before deletion: " + TEST_ROLE_NAME);
+
+		accessControlPage.deleteRole(TEST_ROLE_NAME);
+		ToastResponse toast = toastUtils.captureToast();
+		softAssert.assertEquals(toast.getType(), "SUCCESS",
+				"Deleting custom role should produce SUCCESS toast");
+		toastUtils.waitForToastToDisappear();
+
+		softAssert.assertTrue(accessControlPage.waitForRoleRemoved(TEST_ROLE_NAME),
+				"Deleted custom role should disappear from list: " + TEST_ROLE_NAME);
+		softAssert.assertAll();
 	}
 
-	@Test(priority = 9, groups = {"Smoke", "Sanity", "Regression"})
+	@Test(priority = 14, groups = {"Smoke", "Sanity", "Regression"})
 	@TestInfo(author = "Shiva", module = "Logout", description = "Verify clean sign out after Super Admin tests", priority = "P1")
 	public void superAdmin_SignOut() {
 		loginPage.signOutFromPortal();

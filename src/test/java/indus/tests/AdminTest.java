@@ -152,7 +152,54 @@ public class AdminTest extends BaseTest {
 		softAssert.assertTrue(courses.isCoursePresent(TEST_COURSE_TITLE), "Course card should appear in catalog");
 	}
 
-	@Test(priority = 7, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 7, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"courses_Create_Course_Positive_Validation"})
+	@TestInfo(author = "Shiva", module = "Courses", description = "Verify editing course details and saving changes from course actions", priority = "P1")
+	public void courses_Edit_Course_Validation() {
+		courses.goToCourses();
+		courses.editCourseDetails(TEST_COURSE_TITLE, TEST_COURSE_TITLE + " Ed", null, "Updated description for regression testing.");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("SUCCESS") || toast.getType().equalsIgnoreCase("INFO"),
+						"Toast should confirm course details updated");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+	}
+
+	@Test(priority = 8, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"courses_Edit_Course_Validation"})
+	@TestInfo(author = "Shiva", module = "Courses", description = "Verify archiving course and unarchiving/restoring it back to catalog", priority = "P1")
+	public void courses_Archive_And_Unarchive_Validation() {
+		courses.goToCourses();
+		String targetTitle = TEST_COURSE_TITLE + " Ed";
+
+		// 1. Archive course
+		courses.archiveCourse(targetTitle);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("SUCCESS") || toast.getType().equalsIgnoreCase("INFO"),
+						"Toast should confirm course archived");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		// 2. Switch to Archived tab and restore/unarchive
+		courses.unarchiveCourse(targetTitle);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("SUCCESS") || toast.getType().equalsIgnoreCase("INFO"),
+						"Toast should confirm course restored/unarchived");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		// 3. Return to All catalog tab
+		courses.selectAllTab();
+	}
+
+	@Test(priority = 9, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Courses", description = "Verify navigation to Course Content manager and back to catalog", priority = "P2")
 	public void courses_Content_Manager_Navigation_Validation() {
 		courses.goToCourses();
@@ -163,8 +210,29 @@ public class AdminTest extends BaseTest {
 		}
 	}
 
+	@Test(priority = 10, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"courses_Archive_And_Unarchive_Validation"})
+	@TestInfo(author = "Shiva", module = "Courses", description = "Verify deleting created course from actions menu with audit reason", priority = "P1")
+	public void courses_Delete_Course_Positive_Validation() {
+		courses.goToCourses();
+		String targetTitle = TEST_COURSE_TITLE + " Ed";
+		courses.deleteCourse(targetTitle, "Automated regression cleanup - course deletion verification");
+
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getMessage().toLowerCase().contains("deleted")
+						|| toast.getType().equalsIgnoreCase("INFO")
+						|| toast.getType().equalsIgnoreCase("SUCCESS"),
+						"Toast should confirm course deleted");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		softAssert.assertTrue(courses.waitForCourseToDisappear(targetTitle), "Deleted course card should disappear from catalog");
+	}
+
 	// ── 4. Question Bank Module ──────────────────────────────────────────
-	@Test(priority = 8, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 9, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "QuestionBank", description = "Verify creating a single choice question loaded from QuestionBankData POJO", priority = "P1")
 	public void question_Bank_Create_Question_Positive() {
 		questionBank.goToQuestionBank();
@@ -182,7 +250,7 @@ public class AdminTest extends BaseTest {
 		} catch (Exception ignored) {}
 	}
 
-	@Test(priority = 9, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 10, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "QuestionBank", description = "Verify real-time Duplicate Similarity alert banner when typing identical question", priority = "P1")
 	public void question_Bank_Duplicate_Similarity_Alert_Validation() {
 		questionBank.goToQuestionBank();
@@ -199,7 +267,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 5. Assessments Module ────────────────────────────────────────────
-	@Test(priority = 10, groups = {"Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 11, groups = {"Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Assessments", description = "Verify 10-20 questions validation policy loaded from AssessmentData POJO", priority = "P1")
 	public void assessments_Min_10_Questions_Policy_Negative_Validation() {
 		assessments.goToAssessments();
@@ -218,7 +286,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 6. Assign Training Wizard ────────────────────────────────────────
-	@Test(priority = 11, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 12, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "AssignTraining", description = "Verify 3-step Assign Training wizard navigation and confirmation", priority = "P1")
 	public void assign_Training_Wizard_Validation() {
 		assignTraining.goToAssignTraining();
@@ -242,26 +310,166 @@ public class AdminTest extends BaseTest {
 		} catch (Exception ignored) {}
 	}
 
+	@Test(priority = 13, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"assign_Training_Wizard_Validation"})
+	@TestInfo(author = "Shiva", module = "AssignTraining", description = "Verify unassigning and removing assigned learner from course assignment detail", priority = "P1")
+	public void assign_Training_Unassign_Member_Validation() {
+		assignTraining.goToAssignTraining();
+		assignTraining.clickOnViewDetailOnCard();
+		assignTraining.unassignFirstAssignedMember();
+
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			softAssert.assertTrue(toast.getType().equalsIgnoreCase("SUCCESS"), "Toast type should be SUCCESS on member unassign");
+			softAssert.assertTrue(toast.getMessage().toLowerCase().contains("removed"), "Toast message should confirm member removed");
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+	}
+
 	// ── 7. Master Groups ─────────────────────────────────────────────────
-	@Test(priority = 12, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
-	@TestInfo(author = "Shiva", module = "Admin-Master-Groups", description = "Verify Master Groups listing and creation modal loaded from GroupData POJO", priority = "P2")
-	public void group_Master_Listing_And_Creation_Modal() {
+	@Test(priority = 16, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@TestInfo(author = "Shiva", module = "Admin-Master-Groups", description = "Verify Group full lifecycle: Create with Tower Type/Topic & Members, Edit, Assign & Unassign Courses, Assign & Unassign Employees, Mass Message, Mass Email, Deactivate & Activate, and Delete with audit reason", priority = "P1")
+	public void group_Master_Full_Lifecycle_Validation() {
 		group.goToGroupMaster();
 		softAssert.assertTrue(group.getPageHeading().contains("Group"), "Group master heading should be displayed");
 
-		group.clickCreateGroup();
-		String groupName = groupData.getGroupName() + "-" + UNIQUE_SUFFIX;
-		group.enterGroupName(groupName);
-		group.enterGroupDescription(groupData.getDescription());
-		group.submitCreateGroup();
-		ToastResponse toast = toastUtils.captureToast();
-		if (toast != null) {
-			softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"), "Toast should confirm group action");
-		}
+		String testGroupName = groupData.getGroupName() + "-" + UNIQUE_SUFFIX;
+		String editedGroupName = testGroupName + " Ed";
+
+		// 1. Create Group (with mandatory topic/tower type and member selection)
+		group.createFullGroup(testGroupName, groupData.getDescription(), "Monopoles");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm group creation");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 2. Edit Group Details
+		group.editGroup(testGroupName, editedGroupName, "Updated description for automated lifecycle verification");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm group edit");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 3. Assign Courses to Group
+		group.assignCoursesToGroup(editedGroupName);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm courses assigned to group");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 4. Unassign Courses from Group
+		group.unassignCoursesFromGroup(editedGroupName);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm courses unassigned from group");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 5. Assign Employee to Group
+		group.assignEmployeeToGroup(editedGroupName, userData.getUserName());
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm employee assigned to group");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 6. Unassign Employee from Group
+		group.unassignEmployeeFromGroup(editedGroupName, userData.getUserName());
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm employee unassigned from group");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 7. Send Mass Message
+		group.sendMassMessage(editedGroupName, "Automated test notification for group members.");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm mass message sent");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 8. Send Mass Email
+		group.sendMassEmail(editedGroupName, "Compliance Update", "Please complete your assigned compliance trainings.");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm mass email sent");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 9. Deactivate Group & Reactivate Group
+		group.deactivateGroup(editedGroupName);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm group deactivation");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		group.activateGroup(editedGroupName);
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm group reactivation");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+		group.goToGroupMaster();
+
+		// 10. Delete Group with audit reason
+		group.deleteGroup(editedGroupName, "Automated regression cleanup - group deletion verification");
+		try {
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				softAssert.assertTrue(toast.getType().equalsIgnoreCase("success") || toast.getType().equalsIgnoreCase("info"),
+						"Toast should confirm group deletion");
+			}
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		softAssert.assertTrue(group.waitForGroupToDisappear(editedGroupName), "Deleted group should disappear from listing");
 	}
 
 	// ── 8. Organogram View Modes ─────────────────────────────────────────
-	@Test(priority = 13, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 15, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-Organogram", description = "Verify Organogram view mode switcher tabs", priority = "P2")
 	public void organogram_View_Modes_Validation() {
 		organogram.goToOrganogram();
@@ -280,7 +488,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 9. Skill Matrix ──────────────────────────────────────────────────
-	@Test(priority = 14, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 16, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-SkillMatrix", description = "Verify Skill Matrix landing page and Coming Soon badge", priority = "P2")
 	public void skillMatrix_Landing_And_Competency_Levels() {
 		skillMatrix.goToSkillMatrix();
@@ -289,7 +497,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 10. Events Module ────────────────────────────────────────────────
-	@Test(priority = 15, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 17, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-Events", description = "Verify Events page header and Create Event modal loaded from EventData POJO", priority = "P2")
 	public void events_Calendar_And_Create_Event_Modal() {
 		events.goToEvents();
@@ -303,7 +511,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 11. Reports & Cluster-Wise ───────────────────────────────────────
-	@Test(priority = 16, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 18, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-Reports", description = "Verify Reports dashboard and Cluster-Wise navigation", priority = "P2")
 	public void reports_Compliance_Summary_And_ClusterWise_Navigation() {
 		reports.goToReports();
@@ -315,7 +523,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 12. Feedback ─────────────────────────────────────────────────────
-	@Test(priority = 17, groups = {"Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 19, groups = {"Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-Feedback", description = "Verify Feedback dashboard and search query loaded from FeedbackData POJO", priority = "P2")
 	public void feedback_Dashboard_And_Search() {
 		feedback.goToFeedback();
@@ -326,7 +534,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 13. Raise Ticket ─────────────────────────────────────────────────
-	@Test(priority = 18, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 20, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-RaiseTicket", description = "Verify Raise Ticket modal validation and ticket triage list", priority = "P2")
 	public void raiseTicket_New_Ticket_Modal_And_Validation() {
 		raiseTicket.goToRaiseTicket();
@@ -345,7 +553,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 14. Recovery Center ──────────────────────────────────────────────
-	@Test(priority = 19, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 21, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-RecoveryCenter", description = "Verify Recovery Center tab switching and soft-deleted items filter", priority = "P2")
 	public void recoveryCenter_Tabs_And_Type_Filters() {
 		recoveryCenter.goToRecoveryCenter();
@@ -362,7 +570,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 15. Profile ──────────────────────────────────────────────────────
-	@Test(priority = 20, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 22, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Admin-Profile", description = "Verify Profile personal info and Change Password modal", priority = "P2")
 	public void profile_Personal_Information_And_Password_Modal() {
 		profile.goToProfile();
@@ -376,7 +584,7 @@ public class AdminTest extends BaseTest {
 	}
 
 	// ── 16. Sign Out Teardown ────────────────────────────────────────────
-	@Test(priority = 21, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 23, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Logout", description = "Verify clean sign out after admin modules execution", priority = "P1")
 	public void admin_SignOut() {
 		loginPage.signOutFromPortal();

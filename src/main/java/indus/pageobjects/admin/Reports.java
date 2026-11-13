@@ -36,8 +36,7 @@ public class Reports extends AbstractComponent {
     private WebElement exportButton;
 
     public void goToReports() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/reports");
+        openSidebarSection("Reports", "/reports");
         waitForPageLoaded();
     }
 
@@ -51,9 +50,11 @@ public class Reports extends AbstractComponent {
     }
 
     public void goToClusterWiseReport() {
-        String base = driver.getCurrentUrl().split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
-        driver.get(base + "/admin/reports/cluster-wise");
-        waitUtils.waitForUrlContains("/admin/reports/cluster-wise");
+        String currentUrl = driver.getCurrentUrl();
+        String rolePrefix = currentUrl.contains("/manager") ? "/manager" : "/admin";
+        String base = currentUrl.split("#")[0].replaceAll("/(admin|super-admin|manager).*", "");
+        driver.get(base + rolePrefix + "/reports/cluster-wise");
+        waitUtils.waitForUrlContains("/reports/cluster-wise");
     }
 
     public boolean isExportButtonVisible() {

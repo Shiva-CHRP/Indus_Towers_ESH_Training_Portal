@@ -2,11 +2,13 @@ package indus.pageobjects.superadmin;
 
 import java.util.List;
 
+import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import indus.abstractcomponent.AbstractComponent;
 import indus.annotations.StepName;
@@ -49,7 +51,7 @@ public class AccessControlPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(normalize-space(),'+ New Role') or contains(normalize-space(),'New Role')]")
 	private WebElement newRoleButton;
 
-	@FindBy(xpath = "//input[@placeholder='Search roles...']")
+	@FindBy(xpath = "//input[contains(@placeholder,'Search custom roles') or contains(@placeholder,'Search roles')]")
 	private WebElement searchRolesInput;
 
 	@FindBy(xpath = "//div[contains(@class,'cursor-pointer')]//p[contains(@class,'font-semibold')]")
@@ -119,11 +121,10 @@ public class AccessControlPage extends AbstractComponent {
 
 	@StepName("Search for a Custom Role by name")
 	public void searchRole(String roleName) {
-		try {
-			waitForVisibility(searchRolesInput);
-			searchRolesInput.clear();
-			searchRolesInput.sendKeys(roleName);
-		} catch (Exception ignored) {}
+		waitForVisibility(searchRolesInput);
+		scrollToElement(searchRolesInput);
+		searchRolesInput.clear();
+		searchRolesInput.sendKeys(roleName);
 	}
 
 	@StepName("Check if a role is present in the list")
@@ -139,20 +140,47 @@ public class AccessControlPage extends AbstractComponent {
 
 	@StepName("Click on a custom role to open Role Editor")
 	public void openRoleEditor(String roleName) {
-		By roleBy = By.xpath("//div[contains(@class,'cursor-pointer') and .//p[normalize-space()='" + roleName + "']]");
+		By roleBy = By.xpath("(//p[normalize-space()='" + roleName + "']/ancestor::div[contains(@class,'cursor-pointer')][1])[1]");
 		WebElement roleCard = waitUtils.waitForVisibility(roleBy);
+		scrollToElement(roleCard);
 		waitElementToBeClickable(roleCard);
 		roleCard.click();
 	}
 
 	@StepName("Delete a custom role from the list")
 	public void deleteRole(String roleName) {
-		By deleteBtnBy = By.xpath("//div[.//p[normalize-space()='" + roleName + "']]//button[@aria-label='Delete role' or .//*[local-name()='svg']]");
+		By deleteBtnBy = By.xpath(
+				"(//p[normalize-space()='" + roleName + "']/ancestor::div[contains(@class,'cursor-pointer') or .//button][1]"
+						+ "//button[@aria-label='Delete role' or @title='Delete role' or .//*[local-name()='svg']])[1]");
+		By confirmModalBtn = By.xpath("//div[@role='dialog']//button[contains(.,'Delete') or contains(.,'Confirm')]");
+		WebElement deleteBtn = waitUtils.waitForVisibility(deleteBtnBy);
+		scrollToElement(deleteBtn);
+		waitElementToBeClickable(deleteBtn);
+		deleteBtn.click();
+		// Check native browser confirm() before querying DOM so ChromeDriver doesn't dismiss it
+		waitUntil(d -> {
+			Alert alert = ExpectedConditions.alertIsPresent().apply(d);
+			if (alert != null) {
+				alert.accept();
+				return true;
+			}
+			List<WebElement> btns = d.findElements(confirmModalBtn);
+			if (!btns.isEmpty() && btns.get(0).isDisplayed()) {
+				btns.get(0).click();
+				return true;
+			}
+			return false;
+		});
+	}
+
+	@StepName("Wait for deleted custom role to disappear from list")
+	public boolean waitForRoleRemoved(String roleName) {
+		By roleBy = By.xpath("//div[contains(@class,'cursor-pointer')]//p[normalize-space()='" + roleName + "']");
 		try {
-			WebElement deleteBtn = waitUtils.waitForVisibility(deleteBtnBy);
-			waitElementToBeClickable(deleteBtn);
-			deleteBtn.click();
-			acceptAlert();
-		} catch (Exception ignored) {}
+			waitUtils.waitForInvisibility(roleBy);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 }

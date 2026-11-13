@@ -132,6 +132,32 @@ public class AdminTest extends BaseTest {
 		users.navigateToInActiveTab();
 	}
 
+	@Test(priority = 6, groups = {"Sanity", "Regression"}, dependsOnMethods = {"users_Add_User_Positive"})
+	@TestInfo(author = "Shiva", module = "Users", description = "Verify User deactivation and reactivation status toggling", priority = "P2")
+	public void users_Deactivate_And_Reactivate_Validation() {
+		users.goToUsers();
+		users.searchUser(TEST_USER_EMAIL);
+		users.deactivateUser(TEST_USER_EMAIL);
+		try {
+			ToastResponse deactToast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		users.navigateToInActiveTab();
+		users.searchUser(TEST_USER_EMAIL);
+		softAssert.assertTrue(users.isUserPresent(TEST_USER_EMAIL), "Deactivated user should appear in Inactive tab");
+
+		users.activateUser(TEST_USER_EMAIL);
+		try {
+			ToastResponse actToast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {}
+
+		users.navigateToLearnersTab();
+		users.searchUser(TEST_USER_EMAIL);
+		softAssert.assertTrue(users.isUserPresent(TEST_USER_EMAIL), "Reactivated user should appear back in Learners tab");
+	}
+
 	// ── 3. Courses Module ────────────────────────────────────────────────
 	@Test(priority = 6, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Courses", description = "Verify creating a new Course loaded from CourseData POJO", priority = "P1")

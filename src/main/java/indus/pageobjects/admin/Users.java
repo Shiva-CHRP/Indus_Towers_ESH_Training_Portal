@@ -285,6 +285,74 @@ public class Users extends AbstractComponent {
 		}
 	}
 
+	@StepName("Open user row action from kebab menu")
+	public void openUserAction(String emailOrName, String actionName) {
+		waitForBackdropToDisappear();
+		By actionBtnBy = By.xpath("//tr[contains(.,'" + emailOrName + "')]//button[@aria-label='User actions' or contains(@class,'kebab') or @data-row-kebab-trigger='true']");
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement actionBtn = waitUtils.waitForVisibility(actionBtnBy);
+				waitUtils.scrollIntoView(actionBtn);
+				waitUtils.waitForClickable(actionBtn);
+				clickElement(actionBtn);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(actionBtnBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+
+		By menuActionBy = By.xpath("//div[@role='menuitem' and contains(.,'" + actionName + "')] | //div[@role='menu']//button[contains(.,'" + actionName + "')]");
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement actionItem = waitUtils.waitForVisibility(menuActionBy);
+				waitUtils.waitForClickable(actionItem);
+				clickElement(actionItem);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(menuActionBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Deactivate user from actions menu")
+	public void deactivateUser(String emailOrName) {
+		openUserAction(emailOrName, "Deactivate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Deactivate')]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Activate/Reactivate user from actions menu")
+	public void activateUser(String emailOrName) {
+		openUserAction(emailOrName, "Reactivate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Reactivate') or contains(.,'Activate')]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
 	@StepName("Toggle user status (Deactivate / Reactivate)")
 	public void toggleUserStatus(String emailOrName) {
 		try {

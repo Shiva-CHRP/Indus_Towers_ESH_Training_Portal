@@ -186,7 +186,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = department.isDepartmentPresent("Title", updatedDept);
 			softAssert.assertTrue(edited, "Updated department should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			department.deactivateDepartment(updatedDept);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			department.activateDepartment(updatedDept);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			department.deleteDepartment(updatedDept, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = department.waitForDepartmentToDisappear(updatedDept);
@@ -279,7 +287,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = designation.isDesignationPresent("Title", updatedDesig);
 			softAssert.assertTrue(edited, "Updated designation should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			designation.deactivateDesignation(updatedDesig);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			designation.activateDesignation(updatedDesig);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			designation.deleteDesignation(updatedDesig, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = designation.waitForDesignationToDisappear(updatedDesig);
@@ -372,7 +388,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = towerTypes.isTowerTypePresent("Title", updatedTower);
 			softAssert.assertTrue(edited, "Updated tower type should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			towerTypes.deactivateTowerType(updatedTower);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			towerTypes.activateTowerType(updatedTower);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			towerTypes.deleteTowerType(updatedTower, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = towerTypes.waitForTowerTypeToDisappear(updatedTower);
@@ -465,7 +489,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = national.isNationalPresent("Title", updatedNat);
 			softAssert.assertTrue(edited, "Updated national should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			national.deactivateNational(updatedNat);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			national.activateNational(updatedNat);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			national.deleteNational(updatedNat, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = national.waitForNationalToDisappear(updatedNat);
@@ -566,7 +598,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = circle.isCirclePresent("Title", updatedCircle);
 			softAssert.assertTrue(edited, "Updated circle should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			circle.deactivateCircle(updatedCircle);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			circle.activateCircle(updatedCircle);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			circle.deleteCircle(updatedCircle, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = circle.waitForCircleToDisappear(updatedCircle);
@@ -672,7 +712,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = cluster.isClusterPresent("Title", updatedCluster);
 			softAssert.assertTrue(edited, "Updated cluster should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			cluster.deactivateCluster(updatedCluster);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			cluster.activateCluster(updatedCluster);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			cluster.deleteCluster(updatedCluster, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = cluster.waitForClusterToDisappear(updatedCluster);
@@ -783,7 +831,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = district.isDistrictPresent("Title", updatedDist);
 			softAssert.assertTrue(edited, "Updated district should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			district.deactivateDistrict(updatedDist);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			district.activateDistrict(updatedDist);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			district.deleteDistrict(updatedDist, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = district.waitForDistrictToDisappear(updatedDist);
@@ -898,7 +954,15 @@ public class AdminPortalTest extends BaseTest {
 			boolean edited = site.isSitePresent("Title", updatedSite);
 			softAssert.assertTrue(edited, "Updated site should appear in table");
 
-			// 3. Delete entity with audit reason
+			// 3. Deactivate entity
+			site.deactivateSite(updatedSite);
+			toastUtils.waitForToastToDisappear();
+
+			// 4. Activate entity
+			site.activateSite(updatedSite);
+			toastUtils.waitForToastToDisappear();
+
+			// 5. Delete entity with audit reason
 			site.deleteSite(updatedSite, reason);
 			toastUtils.waitForToastToDisappear();
 			boolean disappeared = site.waitForSiteToDisappear(updatedSite);

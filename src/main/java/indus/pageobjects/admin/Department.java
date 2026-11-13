@@ -188,25 +188,152 @@ public class Department extends AbstractComponent {
 		return match;
 	}
 
-	// ── Deletion & In-Use Block Actions ──────────────────────────────────
-	@StepName("Delete Department from row kebab menu")
-	public void deleteDepartment(String deptName, String reason) {
-		By kebabBy = By.xpath("//tr[.//td[normalize-space()='" + deptName + "']]//button[contains(@class,'cursor-pointer')]");
+	// ── Row Kebab Actions ────────────────────────────────────────────────
+	@StepName("Open row action menu for Department")
+	public void openRowAction(String deptName, String actionName) {
+		waitForBackdropToDisappear();
+		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + deptName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
+		List<WebElement> kebabs = driver.findElements(rowKebabBy);
+		if (kebabs.isEmpty()) {
+			searchDepartment(deptName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+		}
+
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement kebab = waitUtils.waitForVisibility(rowKebabBy);
+				waitUtils.scrollIntoView(kebab);
+				waitUtils.waitForClickable(kebab);
+				clickElement(kebab);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+
+		String actionXPath;
+		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+		}
+		By menuActionBy = By.xpath(actionXPath);
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement actionItem = waitUtils.waitForVisibility(menuActionBy);
+				waitUtils.waitForClickable(actionItem);
+				clickElement(actionItem);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(menuActionBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Edit Department details")
+	public void editDepartment(String currentName, String newName, String newDesc) {
+		openRowAction(currentName, "Edit");
+		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
+		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
+		titleEl.clear();
+		titleEl.sendKeys(newName);
+
+		if (newDesc != null) {
+			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
+			try {
+				WebElement descEl = driver.findElement(editDescBy);
+				descEl.clear();
+				descEl.sendKeys(newDesc);
+			} catch (Exception ignored) {}
+		}
+
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[@type='submit' and (contains(.,'Save changes') or contains(.,'Save Changes') or contains(.,'Save'))]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.waitForClickable(saveBtn);
 		try {
-			WebElement kebab = waitUtils.waitForVisibility(kebabBy);
-			waitElementToBeClickable(kebab);
-			kebab.click();
+			clickElement(saveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(saveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
 
-			By deleteMenuBy = By.xpath("//div[@role='menuitem' and contains(.,'Delete')] | //button[contains(.,'Delete')]");
-			WebElement deleteItem = waitUtils.waitForVisibility(deleteMenuBy);
-			waitElementToBeClickable(deleteItem);
-			deleteItem.click();
+	@StepName("Deactivate Department")
+	public void deactivateDepartment(String deptName) {
+		openRowAction(deptName, "Deactivate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
 
-			// Handle ConfirmDeleteModal
-			By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Delete')]");
-			WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-			waitElementToBeClickable(confirmBtn);
-			confirmBtn.click();
-		} catch (Exception ignored) {}
+	@StepName("Activate Department")
+	public void activateDepartment(String deptName) {
+		openRowAction(deptName, "Activate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Delete Department from row kebab menu with audit reason")
+	public void deleteDepartment(String deptName, String reason) {
+		openRowAction(deptName, "Remove");
+		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
+		reasonEl.clear();
+		String effectiveReason = (reason != null && reason.trim().length() >= 10)
+				? reason.trim()
+				: "Automated test cleanup - deleting test entity";
+		reasonEl.sendKeys(effectiveReason);
+
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Wait for Department to disappear from grid")
+	public boolean waitForDepartmentToDisappear(String deptName) {
+		try {
+			searchDepartment(deptName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+			By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + deptName + "']]");
+			boolean disappeared = waitUtils.waitUntil(d -> d.findElements(rowBy).isEmpty());
+			try {
+				if (searchInput.isDisplayed()) {
+					searchInput.clear();
+				}
+			} catch (Exception ignored) {}
+			return disappeared;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 }

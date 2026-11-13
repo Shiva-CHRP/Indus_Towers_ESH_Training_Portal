@@ -10,6 +10,7 @@ import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
 
 import indus.abstractcomponent.AbstractComponent;
+import indus.annotations.StepName;
 
 public class Cluster extends AbstractComponent {
 
@@ -39,13 +40,17 @@ public class Cluster extends AbstractComponent {
 	@FindBy(xpath = "//div[@data-parent-picker='true']//button | //div[@data-parent-picker]//button")
 	WebElement circleDropdown;
 	
-	@FindBy(xpath = "//button[@type='submit' and normalize-space()='Add Cluster']")
+	@FindBy(xpath = "//button[@type='submit' and (normalize-space()='Add Cluster' or normalize-space()='Save changes')]")
 	WebElement submit;
 	
 	@FindBy(xpath = "//button[@type='button' and normalize-space()='Cancel']")
 	WebElement cancel;
+
+	@FindBy(xpath = "//input[contains(@placeholder,'Search')]")
+	WebElement searchInput;
+
 	@FindBy(xpath = "//table//tbody//tr/td[1]")
-    List<WebElement> clusterNames;
+	List<WebElement> clusterNames;
 	
 	public String clusterMenu() {
 		waitElementToAppear(cluster);
@@ -54,6 +59,7 @@ public class Cluster extends AbstractComponent {
 
 	public void goToCluster() {
 		waitForBackdropToDisappear();
+		waitElementToBeClickable(cluster);
 		clickElement(cluster);
 		waitElementToAppear(clusterScreenName);
 	}
@@ -63,12 +69,13 @@ public class Cluster extends AbstractComponent {
 	}
 
 	public boolean clusterAddButtonEnable() {
-		boolean isEnabled = clusterAdd.isEnabled();
-		return isEnabled;
+		waitElementToAppear(clusterAdd);
+		return clusterAdd.isEnabled();
 	}
 
 	public void clickAddCluster() {
 		waitForBackdropToDisappear();
+		waitElementToBeClickable(clusterAdd);
 		clickElement(clusterAdd);
 		waitElementToAppear(addClusterPopup);
 	}
@@ -78,24 +85,40 @@ public class Cluster extends AbstractComponent {
 	}
 
 	public boolean clusterTitle() {
-		boolean isEnabled = title.isEnabled();
-		return isEnabled;
+		return title.isEnabled();
 	}
 
 	public void inputClusterTitle(String dtitle) {
-		waitElementToAppear(title);
+		waitForVisibility(title);
 		title.clear();
 		title.sendKeys(dtitle);
 	}
 
+	public void clearClusterTitle() {
+		waitForVisibility(title);
+		try {
+			title.clear();
+		} catch (Exception e) {
+			((JavascriptExecutor) driver).executeScript("arguments[0].value='';", title);
+		}
+	}
+
+	public String getClusterTitleValue() {
+		return title.getAttribute("value");
+	}
+
 	public void inputClusterDescription(String desc) {
+		waitForVisibility(description);
 		description.clear();
 		description.sendKeys(desc);
 	}
 
 	public boolean addClusterButtonDisable() {
-		boolean isDisabled = submit.isEnabled();
-		return isDisabled;
+		return !submit.isEnabled();
+	}
+
+	public boolean isSubmitEnabled() {
+		return submit.isEnabled();
 	}
 
 	public void selectCircle(String circleName) {
@@ -142,19 +165,23 @@ public class Cluster extends AbstractComponent {
 		waitForBackdropToDisappear();
 	}
 
+	@StepName("Search Cluster by name")
+	public void searchCluster(String query) {
+		try {
+			waitForVisibility(searchInput);
+			searchInput.clear();
+			searchInput.sendKeys(query);
+		} catch (Exception ignored) {}
+	}
+
 	public int getColumnIndex(String columnName) {
-
 		List<WebElement> headers = driver.findElements(By.xpath("//table//thead//th"));
-
 		for (int i = 0; i < headers.size(); i++) {
-
 			String headerText = headers.get(i).getText().trim();
-
 			if (headerText.equalsIgnoreCase(columnName)) {
 				return i + 1;
 			}
 		}
-
 		return -1;
 	}
 
@@ -165,7 +192,6 @@ public class Cluster extends AbstractComponent {
 		}
 
 		List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-
 		boolean match = rows.stream().map(WebElement::getText).map(String::trim)
 				.anyMatch(value -> value.equalsIgnoreCase(clusterName));
 		if (match) {
@@ -188,5 +214,154 @@ public class Cluster extends AbstractComponent {
 		} catch (Exception ignored) {}
 
 		return match;
+	}
+
+	// ── Row Kebab Actions ────────────────────────────────────────────────
+	@StepName("Open row action menu for Cluster")
+	public void openRowAction(String clusterName, String actionName) {
+		waitForBackdropToDisappear();
+		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + clusterName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
+		List<WebElement> kebabs = driver.findElements(rowKebabBy);
+		if (kebabs.isEmpty()) {
+			searchCluster(clusterName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+		}
+
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement kebab = waitUtils.waitForVisibility(rowKebabBy);
+				waitUtils.scrollIntoView(kebab);
+				waitUtils.waitForClickable(kebab);
+				clickElement(kebab);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+
+		String actionXPath;
+		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+		}
+		By menuActionBy = By.xpath(actionXPath);
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement actionItem = waitUtils.waitForVisibility(menuActionBy);
+				waitUtils.waitForClickable(actionItem);
+				clickElement(actionItem);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(menuActionBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Edit Cluster details")
+	public void editCluster(String currentName, String newName, String newDesc) {
+		openRowAction(currentName, "Edit");
+		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
+		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
+		titleEl.clear();
+		titleEl.sendKeys(newName);
+
+		if (newDesc != null) {
+			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
+			try {
+				WebElement descEl = driver.findElement(editDescBy);
+				descEl.clear();
+				descEl.sendKeys(newDesc);
+			} catch (Exception ignored) {}
+		}
+
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[@type='submit' and (contains(.,'Save changes') or contains(.,'Save Changes') or contains(.,'Save'))]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.waitForClickable(saveBtn);
+		try {
+			clickElement(saveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(saveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Deactivate Cluster")
+	public void deactivateCluster(String clusterName) {
+		openRowAction(clusterName, "Deactivate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Activate Cluster")
+	public void activateCluster(String clusterName) {
+		openRowAction(clusterName, "Activate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Delete Cluster from row kebab menu with audit reason")
+	public void deleteCluster(String clusterName, String reason) {
+		openRowAction(clusterName, "Remove");
+		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
+		reasonEl.clear();
+		String effectiveReason = (reason != null && reason.trim().length() >= 10)
+				? reason.trim()
+				: "Automated test cleanup - deleting test entity";
+		reasonEl.sendKeys(effectiveReason);
+
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Wait for Cluster to disappear from grid")
+	public boolean waitForClusterToDisappear(String clusterName) {
+		try {
+			searchCluster(clusterName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+			By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + clusterName + "']]");
+			boolean disappeared = waitUtils.waitUntil(d -> d.findElements(rowBy).isEmpty());
+			try {
+				if (searchInput.isDisplayed()) {
+					searchInput.clear();
+				}
+			} catch (Exception ignored) {}
+			return disappeared;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 }

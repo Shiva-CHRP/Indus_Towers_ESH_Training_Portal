@@ -3,12 +3,14 @@ package indus.pageobjects.admin;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
 
 import indus.abstractcomponent.AbstractComponent;
+import indus.annotations.StepName;
 
 public class TowerTypes extends AbstractComponent {
 
@@ -35,13 +37,17 @@ public class TowerTypes extends AbstractComponent {
 	@FindBy(xpath = "//label[contains(normalize-space(),'Description')]/following-sibling::textarea")
 	WebElement description;
 	
-	@FindBy(xpath = "//button[@type='submit' and normalize-space()='Add Tower Type']")
+	@FindBy(xpath = "//button[@type='submit' and (normalize-space()='Add Tower Type' or normalize-space()='Save changes')]")
 	WebElement submit;
 	
 	@FindBy(xpath = "//button[@type='button' and normalize-space()='Cancel']")
 	WebElement cancel;
+
+	@FindBy(xpath = "//input[contains(@placeholder,'Search')]")
+	WebElement searchInput;
+
 	@FindBy(xpath = "//table//tbody//tr/td[1]")
-    List<WebElement> towerTypeNames;
+	List<WebElement> towerTypeNames;
 	
 	public String towerTypeMenu() {
 		waitElementToAppear(towerType);
@@ -50,6 +56,7 @@ public class TowerTypes extends AbstractComponent {
 	
 	public void goToTowerType() {
 		waitForBackdropToDisappear();
+		waitElementToBeClickable(towerType);
 		clickElement(towerType);
 		waitElementToAppear(towerTypeScreenName);
 	}
@@ -59,12 +66,13 @@ public class TowerTypes extends AbstractComponent {
 	}
 	
 	public boolean towerTypeAddButtonEnable() {
-		boolean isEnabled = towerTypeAdd.isEnabled();
-		return isEnabled;
+		waitElementToAppear(towerTypeAdd);
+		return towerTypeAdd.isEnabled();
 	}
 	
 	public void clickAddTowerType() {
 		waitForBackdropToDisappear();
+		waitElementToBeClickable(towerTypeAdd);
 		clickElement(towerTypeAdd);
 		waitElementToAppear(addTowerTypePopup);
 	}
@@ -74,28 +82,44 @@ public class TowerTypes extends AbstractComponent {
 	}
 	
 	public boolean towerTypeTitle() {
-		boolean isEnabled = title.isEnabled();
-		return isEnabled;
+		return title.isEnabled();
 	}
 	
 	public void inputTowerTypeTitle(String dtitle) {
-		waitElementToAppear(title);
+		waitForVisibility(title);
 		title.clear();
 		title.sendKeys(dtitle);
 	}
+
+	public void clearTowerTypeTitle() {
+		waitForVisibility(title);
+		try {
+			title.clear();
+		} catch (Exception e) {
+			((JavascriptExecutor) driver).executeScript("arguments[0].value='';", title);
+		}
+	}
+
+	public String getTowerTypeTitleValue() {
+		return title.getAttribute("value");
+	}
 	
 	public void inputTowerTypeDescription(String desc) {
+		waitForVisibility(description);
 		description.clear();
 		description.sendKeys(desc);
 	}
 	
 	public boolean addTowerTypeButtonDisable() {
-		boolean isDisabled = submit.isEnabled();
-		return isDisabled;
+		return !submit.isEnabled();
+	}
+
+	public boolean isSubmitEnabled() {
+		return submit.isEnabled();
 	}
 	
 	public void createTowerType() {
-		if(submit.isEnabled()) {
+		if (submit.isEnabled()) {
 			clickElement(submit);
 		}
 	}
@@ -115,20 +139,24 @@ public class TowerTypes extends AbstractComponent {
 		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
+
+	@StepName("Search Tower Type by name")
+	public void searchTowerType(String query) {
+		try {
+			waitForVisibility(searchInput);
+			searchInput.clear();
+			searchInput.sendKeys(query);
+		} catch (Exception ignored) {}
+	}
 	
 	public int getColumnIndex(String columnName) {
-
 		List<WebElement> headers = driver.findElements(By.xpath("//table//thead//th"));
-
 		for (int i = 0; i < headers.size(); i++) {
-
 			String headerText = headers.get(i).getText().trim();
-
 			if (headerText.equalsIgnoreCase(columnName)) {
 				return i + 1;
 			}
 		}
-
 		return -1;
 	}
 	
@@ -139,7 +167,6 @@ public class TowerTypes extends AbstractComponent {
 		}
 		
 		List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-
 		boolean match = rows.stream().map(WebElement::getText).map(String::trim)
 				.anyMatch(value -> value.equalsIgnoreCase(towerTypeName));
 		if (match) {
@@ -162,5 +189,154 @@ public class TowerTypes extends AbstractComponent {
 		} catch (Exception ignored) {}
 
 		return match;
+	}
+
+	// ── Row Kebab Actions ────────────────────────────────────────────────
+	@StepName("Open row action menu for Tower Type")
+	public void openRowAction(String towerTypeName, String actionName) {
+		waitForBackdropToDisappear();
+		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + towerTypeName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
+		List<WebElement> kebabs = driver.findElements(rowKebabBy);
+		if (kebabs.isEmpty()) {
+			searchTowerType(towerTypeName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+		}
+
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement kebab = waitUtils.waitForVisibility(rowKebabBy);
+				waitUtils.scrollIntoView(kebab);
+				waitUtils.waitForClickable(kebab);
+				clickElement(kebab);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+
+		String actionXPath;
+		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else {
+			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+		}
+		By menuActionBy = By.xpath(actionXPath);
+		for (int i = 0; i < 3; i++) {
+			try {
+				WebElement actionItem = waitUtils.waitForVisibility(menuActionBy);
+				waitUtils.waitForClickable(actionItem);
+				clickElement(actionItem);
+				break;
+			} catch (Exception e) {
+				try { Thread.sleep(400); } catch (Exception ignored) {}
+				if (i == 2) {
+					try {
+						waitUtils.clickUsingJS(driver.findElement(menuActionBy));
+					} catch (Exception ignored) {}
+				}
+			}
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Edit Tower Type details")
+	public void editTowerType(String currentName, String newName, String newDesc) {
+		openRowAction(currentName, "Edit");
+		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
+		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
+		titleEl.clear();
+		titleEl.sendKeys(newName);
+
+		if (newDesc != null) {
+			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
+			try {
+				WebElement descEl = driver.findElement(editDescBy);
+				descEl.clear();
+				descEl.sendKeys(newDesc);
+			} catch (Exception ignored) {}
+		}
+
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[@type='submit' and (contains(.,'Save changes') or contains(.,'Save Changes') or contains(.,'Save'))]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.waitForClickable(saveBtn);
+		try {
+			clickElement(saveBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(saveBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Deactivate Tower Type")
+	public void deactivateTowerType(String towerTypeName) {
+		openRowAction(towerTypeName, "Deactivate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Activate Tower Type")
+	public void activateTowerType(String towerTypeName) {
+		openRowAction(towerTypeName, "Activate");
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Delete Tower Type from row kebab menu with audit reason")
+	public void deleteTowerType(String towerTypeName, String reason) {
+		openRowAction(towerTypeName, "Remove");
+		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
+		reasonEl.clear();
+		String effectiveReason = (reason != null && reason.trim().length() >= 10)
+				? reason.trim()
+				: "Automated test cleanup - deleting test entity";
+		reasonEl.sendKeys(effectiveReason);
+
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			clickElement(confirmBtn);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(confirmBtn);
+		}
+		waitForBackdropToDisappear();
+	}
+
+	@StepName("Wait for Tower Type to disappear from grid")
+	public boolean waitForTowerTypeToDisappear(String towerTypeName) {
+		try {
+			searchTowerType(towerTypeName);
+			try { Thread.sleep(500); } catch (Exception ignored) {}
+			By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + towerTypeName + "']]");
+			boolean disappeared = waitUtils.waitUntil(d -> d.findElements(rowBy).isEmpty());
+			try {
+				if (searchInput.isDisplayed()) {
+					searchInput.clear();
+				}
+			} catch (Exception ignored) {}
+			return disappeared;
+		} catch (Exception e) {
+			return false;
+		}
 	}
 }

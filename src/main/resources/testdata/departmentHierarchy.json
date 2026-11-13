@@ -1,5 +1,9 @@
 [
 	{
-		"departmentName" : "Revenue Assurance"
+		"departmentName": "Revenue Assurance",
+		"updatedDepartmentName": "Revenue Assurance & Audit",
+		"description": "Department handling revenue operations and billing audits",
+		"updatedDescription": "Updated revenue assurance and operational audit department",
+		"deleteReason": "Decommissioning redundant test department entity"
 	}
 ]

@@ -1,43 +1,79 @@
 [
 	{
-	  "nationalName": "India",
-	  "circles": [
-	    {
-	      "circleName": "South East",
-	      "clusters": [
-	        {
-	          "clusterName": "Andhra Pradesh",
-	          "districts": [
-	            {
-	              "districtName": "Visakhapatnam",
-	              "sites": [
-	                {
-	                  "siteName": "Visakhapatnam"
-	                }
-	              ]
-	            }
-	          ]
-	        }
-	      ]
-	    },
-		{
-		   "circleName": "North East",
-		   "clusters": [
-		     {
-		       "clusterName": "Assam",
-		       "districts": [
-		          {
-		            "districtName": "Dibrugarh",
-		            "sites": [
-		              {
-		                "siteName": "Dibrugarh"
-		             }
-				  ]
-				 }
-		       ]
-		     }
-		   ]
-		 }
-	  ]
+		"nationalName": "India",
+		"updatedNationalName": "Republic of India",
+		"description": "National geography domain for India operations",
+		"updatedDescription": "Updated national geography domain for pan-India towers",
+		"deleteReason": "Decommissioning test national geography entity",
+		"circles": [
+			{
+				"circleName": "South East",
+				"updatedCircleName": "South East Region",
+				"description": "South East regional operations circle",
+				"updatedDescription": "Updated South East regional operations circle",
+				"deleteReason": "Decommissioning test circle geography entity",
+				"clusters": [
+					{
+						"clusterName": "Andhra Pradesh",
+						"updatedClusterName": "Andhra Pradesh Central",
+						"description": "Andhra Pradesh operations cluster",
+						"updatedDescription": "Updated Andhra Pradesh central operations cluster",
+						"deleteReason": "Decommissioning test cluster geography entity",
+						"districts": [
+							{
+								"districtName": "Visakhapatnam",
+								"updatedDistrictName": "Visakhapatnam Urban",
+								"description": "Visakhapatnam district operations area",
+								"updatedDescription": "Updated Visakhapatnam urban district area",
+								"deleteReason": "Decommissioning test district geography entity",
+								"sites": [
+									{
+										"siteName": "Visakhapatnam",
+										"updatedSiteName": "Visakhapatnam Site 101",
+										"description": "Visakhapatnam primary tower site location",
+										"updatedDescription": "Updated Visakhapatnam primary tower site 101",
+										"deleteReason": "Decommissioning test site geography entity"
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				"circleName": "North East",
+				"updatedCircleName": "North East Region",
+				"description": "North East regional operations circle",
+				"updatedDescription": "Updated North East regional operations circle",
+				"deleteReason": "Decommissioning test circle geography entity",
+				"clusters": [
+					{
+						"clusterName": "Assam",
+						"updatedClusterName": "Assam Valley",
+						"description": "Assam cluster operations area",
+						"updatedDescription": "Updated Assam valley cluster area",
+						"deleteReason": "Decommissioning test cluster geography entity",
+						"districts": [
+							{
+								"districtName": "Dibrugarh",
+								"updatedDistrictName": "Dibrugarh North",
+								"description": "Dibrugarh district operations area",
+								"updatedDescription": "Updated Dibrugarh north district area",
+								"deleteReason": "Decommissioning test district geography entity",
+								"sites": [
+									{
+										"siteName": "Dibrugarh",
+										"updatedSiteName": "Dibrugarh Site 201",
+										"description": "Dibrugarh primary tower site location",
+										"updatedDescription": "Updated Dibrugarh primary tower site 201",
+										"deleteReason": "Decommissioning test site geography entity"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
 	}
 ]

@@ -56,6 +56,7 @@ import indus.utils.WebDriverFactory;
 public class BaseTest {
 
 	protected static ExtentReports extent = ExtentReportNG.getInstance();
+	protected static final String UNIQUE_SUFFIX = String.valueOf(System.currentTimeMillis() % 100000);
 	protected SoftAssert softAssert;
 	public WebDriver driver;
 	public ToastUtils toastUtils;

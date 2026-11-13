@@ -1,5 +1,9 @@
 [
 	{
-		"towerTypeName" : "Camouflaged Masts"
+		"towerTypeName": "Camouflaged Masts",
+		"updatedTowerTypeName": "Camouflaged Smart Masts",
+		"description": "Camouflaged mast infrastructure for urban aesthetic compliance",
+		"updatedDescription": "Updated camouflaged smart mast infrastructure taxonomy",
+		"deleteReason": "Decommissioning deprecated test tower type taxonomy"
 	}
 ]

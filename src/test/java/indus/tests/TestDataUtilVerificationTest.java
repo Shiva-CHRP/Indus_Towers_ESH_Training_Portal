@@ -86,11 +86,35 @@ public class TestDataUtilVerificationTest {
 		Assert.assertNotNull(learner, "LearnerData should not be null");
 		Assert.assertEquals(learner.getApkFileName(), "Indus_final.apk", "APK filename should match Indus_final.apk");
 
-		// 13. testdata.json key path retrieval
+		// 13. Master Hierarchy POJOs and Files
+		List<indus.pojo.DepartmentData> depts = TestDataUtil.getDepartmentHierarchy("departmentHierarchy.json");
+		Assert.assertFalse(depts.isEmpty(), "Department hierarchy should not be empty");
+		Assert.assertNotNull(depts.get(0).getDepartmentName(), "DepartmentName should not be null");
+		Assert.assertNotNull(depts.get(0).getUpdatedDepartmentName(), "UpdatedDepartmentName should not be null");
+		Assert.assertNotNull(depts.get(0).getDeleteReason(), "Department deleteReason should not be null");
+
+		List<indus.pojo.DesignationData> desigs = TestDataUtil.getDesignationHierarchy("designationHierarchy.json");
+		Assert.assertFalse(desigs.isEmpty(), "Designation hierarchy should not be empty");
+		Assert.assertNotNull(desigs.get(0).getDesignationName(), "DesignationName should not be null");
+		Assert.assertNotNull(desigs.get(0).getUpdatedDesignationName(), "UpdatedDesignationName should not be null");
+
+		List<indus.pojo.TowerTypeData> towers = TestDataUtil.getTowerTypeHierarchy("towerTypeHierarchy.json");
+		Assert.assertFalse(towers.isEmpty(), "Tower type hierarchy should not be empty");
+		Assert.assertNotNull(towers.get(0).getTowerTypeName(), "TowerTypeName should not be null");
+		Assert.assertNotNull(towers.get(0).getUpdatedTowerTypeName(), "UpdatedTowerTypeName should not be null");
+
+		List<indus.pojo.NationalData> geo = TestDataUtil.getGeographyHierarchy("geographyHierarchy.json");
+		Assert.assertFalse(geo.isEmpty(), "Geography hierarchy should not be empty");
+		Assert.assertNotNull(geo.get(0).getNationalName(), "NationalName should not be null");
+		Assert.assertNotNull(geo.get(0).getUpdatedNationalName(), "UpdatedNationalName should not be null");
+		Assert.assertFalse(geo.get(0).getCircles().isEmpty(), "Circles should not be empty");
+		Assert.assertNotNull(geo.get(0).getCircles().get(0).getUpdatedCircleName(), "UpdatedCircleName should not be null");
+
+		// 14. testdata.json key path retrieval
 		Assert.assertNotNull(TestDataUtil.getData("loginValidation.validLogin.useremail"));
 		Assert.assertNotNull(TestDataUtil.getData("userManagement.userName"));
 		Assert.assertNotNull(TestDataUtil.getData("courseManagement.courseTitle"));
 
-		System.out.println(">>> ALL 12 POJOs and TestData files loaded and verified successfully! <<<");
+		System.out.println(">>> ALL POJOs and TestData files (including Master Taxonomies) loaded and verified successfully! <<<");
 	}
 }

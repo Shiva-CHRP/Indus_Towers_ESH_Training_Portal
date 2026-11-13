@@ -1,5 +1,9 @@
 [
 	{
-		"designationName" : "Cluster Operations Head"
+		"designationName": "Cluster Operations Head",
+		"updatedDesignationName": "Lead Cluster Operations Head",
+		"description": "Designation for regional cluster operations management",
+		"updatedDescription": "Updated regional cluster operations leadership designation",
+		"deleteReason": "Decommissioning obsolete test designation entity"
 	}
 ]

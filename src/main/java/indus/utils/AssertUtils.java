@@ -9,10 +9,18 @@ public class AssertUtils {
 
 		try {
 			Assert.assertEquals(actual, expected);
-			ExtentTestManager.getTest().pass("✓ " + message);
+			try {
+				if (ExtentTestManager.getTest() != null) {
+					ExtentTestManager.getTest().pass("✓ " + message);
+				}
+			} catch (Exception ignored) {}
 		} catch (AssertionError e) {
-			ExtentTestManager.getTest().fail("✗ " + message);
-			ExtentTestManager.getTest().fail(e.getMessage());
+			try {
+				if (ExtentTestManager.getTest() != null) {
+					ExtentTestManager.getTest().fail("✗ " + message);
+					ExtentTestManager.getTest().fail(e.getMessage());
+				}
+			} catch (Exception ignored) {}
 			throw e;
 		}
 

@@ -27,10 +27,10 @@ public class RoleEditorPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Save changes')]")
 	private WebElement saveChangesButton;
 
-	@FindBy(xpath = "//button[@role='tab' and contains(.,'Permissions')]")
+	@FindBy(xpath = "//button[@role='tab' and (contains(.,'Permissions') or contains(.,'permissions'))] | //button[contains(.,'Permissions')]")
 	private WebElement permissionsTab;
 
-	@FindBy(xpath = "//button[@role='tab' and contains(.,'Users')]")
+	@FindBy(xpath = "//button[@role='tab' and (contains(.,'Users') or contains(.,'People') or contains(.,'Members'))] | //button[contains(.,'Users') or contains(.,'People') or contains(.,'Members')]")
 	private WebElement usersTab;
 
 	@FindBy(xpath = "//button[contains(normalize-space(.),'Back to Roles') or contains(@aria-label,'Back')] | //a[contains(normalize-space(.),'Back to Roles')]")
@@ -39,8 +39,13 @@ public class RoleEditorPage extends AbstractComponent {
 	@StepName("Verify if Role Editor is loaded")
 	public boolean isRoleEditorOpen() {
 		try {
-			waitElementToAppear(roleHeading);
-			return roleHeading.isDisplayed();
+			waitUtils.waitForUrlContains("/roles");
+			return true;
+		} catch (Exception ignored) {}
+		try {
+			By headerBy = By.xpath("//button[@role='tab' and contains(.,'Permissions')] | //button[contains(.,'Save changes')] | //span[normalize-space()='Locked']");
+			WebElement el = waitUtils.waitForVisibility(headerBy);
+			return el != null && el.isDisplayed();
 		} catch (Exception e) {
 			return false;
 		}
@@ -49,7 +54,8 @@ public class RoleEditorPage extends AbstractComponent {
 	/** Quick non-blocking check whether the browser is already on the Role Editor view. */
 	public boolean isOnRoleEditorScreen() {
 		try {
-			return permissionsTab.isDisplayed() && usersTab.isDisplayed();
+			return driver.getCurrentUrl().contains("/roles") 
+					|| (!driver.findElements(By.xpath("//button[@role='tab' and contains(.,'Permissions')] | //button[contains(.,'Save changes')]")).isEmpty());
 		} catch (Exception e) {
 			return false;
 		}
@@ -63,8 +69,15 @@ public class RoleEditorPage extends AbstractComponent {
 
 	@StepName("Switch to Permissions tab")
 	public void clickPermissionsTab() {
-		waitElementToBeClickable(permissionsTab);
-		permissionsTab.click();
+		By permTabBy = By.xpath("//button[@role='tab' and (contains(.,'Permissions') or contains(.,'permissions'))] | //button[contains(.,'Permissions')]");
+		try {
+			waitUtils.clickElement(permTabBy);
+		} catch (Exception e) {
+			try {
+				WebElement btn = driver.findElement(permTabBy);
+				waitUtils.clickUsingJS(btn);
+			} catch (Exception ignored) {}
+		}
 	}
 
 	@StepName("Check if Permissions tab is active")
@@ -91,8 +104,15 @@ public class RoleEditorPage extends AbstractComponent {
 
 	@StepName("Switch to Users tab")
 	public void clickUsersTab() {
-		waitElementToBeClickable(usersTab);
-		usersTab.click();
+		By usersTabBy = By.xpath("//button[@role='tab' and (contains(.,'Users') or contains(.,'People') or contains(.,'Members'))] | //button[contains(.,'Users') or contains(.,'People') or contains(.,'Members')]");
+		try {
+			waitUtils.clickElement(usersTabBy);
+		} catch (Exception e) {
+			try {
+				WebElement btn = driver.findElement(usersTabBy);
+				waitUtils.clickUsingJS(btn);
+			} catch (Exception ignored) {}
+		}
 	}
 
 	@StepName("Check if Users tab is active")

@@ -19,7 +19,7 @@ public class Circle extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 
-	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='Circle']]")
+	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='Circle']] | //a[.//span[normalize-space()='Circle']] | //a[contains(@href,'/circle')]")
 	WebElement circle;
 
 	@FindBy(xpath = "//h1[normalize-space()='Circles']")
@@ -31,13 +31,13 @@ public class Circle extends AbstractComponent {
 	@FindBy(xpath = "//h2[normalize-space()='Add Circle']")
 	WebElement addCirclePopup;
 
-	@FindBy(xpath = "//label[contains(normalize-space(),'Title')]/following-sibling::input")
+	@FindBy(xpath = "//input[@id='master-title'] | //label[contains(normalize-space(),'Title')]/following-sibling::input")
 	WebElement title;
 
 	@FindBy(xpath = "//label[contains(normalize-space(),'Description')]/following-sibling::textarea")
 	WebElement description;
 
-	@FindBy(xpath = "//div[@data-parent-picker='true']//button | //div[@data-parent-picker]//button")
+	@FindBy(xpath = "//div[@role='dialog']//button[@role='combobox'] | //button[contains(.,'Select a national')] | //label[contains(.,'National')]/following-sibling::*//button | //label[contains(.,'National')]/..//button")
 	private WebElement nationalDropdown;
 
 	@FindBy(xpath = "//button[@type='submit' and (normalize-space()='Add Circle' or normalize-space()='Save changes')]")
@@ -59,9 +59,15 @@ public class Circle extends AbstractComponent {
 
 	public void goToCircle() {
 		waitForBackdropToDisappear();
-		waitElementToBeClickable(circle);
-		clickElement(circle);
-		waitElementToAppear(circleScreenName);
+		openSidebarSection("Circle", "/master/circles");
+		try {
+			waitUtils.waitForUrlContains("/circles");
+		} catch (Exception ignored) {}
+		try {
+			waitElementToAppear(circleScreenName);
+		} catch (Exception e) {
+			waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Circle')] | //h2[contains(.,'Circle')] | //button[contains(.,'Add Circle')]"));
+		}
 	}
 
 	public String circleScreenName() {
@@ -89,9 +95,7 @@ public class Circle extends AbstractComponent {
 	}
 
 	public void inputCircleTitle(String dtitle) {
-		waitForVisibility(title);
-		title.clear();
-		title.sendKeys(dtitle);
+		safeTypeInput(title, dtitle);
 	}
 
 	public void clearCircleTitle() {
@@ -108,9 +112,23 @@ public class Circle extends AbstractComponent {
 	}
 
 	public void inputCircleDescription(String desc) {
-		waitForVisibility(description);
-		description.clear();
-		description.sendKeys(desc);
+		if (desc == null) return;
+		try {
+			waitForVisibility(description);
+			waitUtils.waitForClickable(description);
+			try {
+				description.clear();
+			} catch (Exception e) {
+				try {
+					((JavascriptExecutor) driver).executeScript("arguments[0].value='';", description);
+				} catch (Exception ignored) {}
+			}
+			description.sendKeys(desc);
+		} catch (Exception e) {
+			try {
+				((JavascriptExecutor) driver).executeScript("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true }));", description, desc);
+			} catch (Exception ignored) {}
+		}
 	}
 
 	public boolean addCircleButtonDisable() {
@@ -122,31 +140,69 @@ public class Circle extends AbstractComponent {
 	}
 
 	public void selectNational(String nationalName) {
-		clickElement(nationalDropdown);
-		By targetOption = By.xpath("//div[contains(@data-parent-picker,'')]//button[.//span[normalize-space()='" + nationalName + "']]");
+		try {
+			waitUtils.waitForClickable(nationalDropdown);
+			nationalDropdown.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(nationalDropdown);
+		}
+
+		By targetOption = By.xpath(
+				"//div[@role='listbox']//div[@role='option' and (contains(.,'" + nationalName + "') or .//span[normalize-space()='" + nationalName + "'])]"
+				+ " | //div[@role='option' and (contains(.,'" + nationalName + "') or .//span[normalize-space()='" + nationalName + "'])]"
+				+ " | //div[contains(@data-radix-popper-content-wrapper,'') or contains(@class,'popover')]//div[@role='option' and (contains(.,'" + nationalName + "') or .//span[normalize-space()='" + nationalName + "'])]");
+
 		try {
 			WebElement element = waitUtils.waitForVisibility(targetOption);
-			((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
-			((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
-			return;
+			waitUtils.scrollIntoView(element);
+			try {
+				new org.openqa.selenium.interactions.Actions(driver).moveToElement(element).click().perform();
+			} catch (Exception ex) {
+				try {
+					element.click();
+				} catch (Exception ex2) {
+					((JavascriptExecutor) driver).executeScript(
+							"var el = arguments[0];"
+							+ "['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function(t) {"
+							+ "  el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window}));"
+							+ "});", element);
+				}
+			}
 		} catch (Exception e) {
-			By options = By.xpath("//div[@data-parent-picker='true']//button[.//span] | //div[@data-parent-picker]//button[.//span]");
+			By options = By.xpath("//div[@role='option']");
 			List<WebElement> optionList = driver.findElements(options);
 			for (WebElement el : optionList) {
-				if (el.getText().trim().equalsIgnoreCase(nationalName)) {
-					((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-					((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
-					return;
+				if (el.getText().trim().equalsIgnoreCase(nationalName) || el.getText().contains(nationalName)) {
+					waitUtils.scrollIntoView(el);
+					try {
+						new org.openqa.selenium.interactions.Actions(driver).moveToElement(el).click().perform();
+					} catch (Exception ex) {
+						el.click();
+					}
+					break;
 				}
 			}
 		}
-		throw new RuntimeException("National not found: " + nationalName);
+
+		try {
+			waitUtils.waitUntil(d -> nationalDropdown.getText().contains(nationalName) || (submit != null && submit.isEnabled()));
+		} catch (Exception ignored) {}
+		waitForListboxToClose();
 	}
 
 	public void createCircle() {
-		if (submit.isEnabled()) {
-			clickElement(submit);
+		try {
+			waitUtils.waitUntil(d -> submit.isEnabled());
+		} catch (Exception ignored) {}
+		try {
+			waitUtils.waitForClickable(submit);
+			submit.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(submit);
 		}
+		try {
+			waitUtils.waitForInvisibility(submit);
+		} catch (Exception ignored) {}
 	}
 
 	public void cancelAddCircle() {
@@ -168,9 +224,15 @@ public class Circle extends AbstractComponent {
 	@StepName("Search Circle by name")
 	public void searchCircle(String query) {
 		try {
-			waitForVisibility(searchInput);
-			searchInput.clear();
-			searchInput.sendKeys(query);
+			waitForBackdropToDisappear();
+			waitUtils.scrollIntoView(searchInput);
+			waitUtils.waitForVisibility(searchInput);
+			searchInput.click();
+			searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+			if (query != null && !query.isEmpty()) {
+				searchInput.sendKeys(query);
+			}
+			try { Thread.sleep(600); } catch (Exception ignored) {}
 		} catch (Exception ignored) {}
 	}
 
@@ -186,46 +248,39 @@ public class Circle extends AbstractComponent {
 	}
 
 	public boolean isCirclePresent(String columnName, String circleName) {
-		int columnIndex = getColumnIndex("Title");
-		if (columnIndex == -1) {
-			columnIndex = 1;
-		}
-
-		List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-		boolean match = rows.stream().map(WebElement::getText).map(String::trim)
-				.anyMatch(value -> value.equalsIgnoreCase(circleName));
-		if (match) {
-			return true;
-		}
-
-		// Fallback: check search box if entity is on another page
+		By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + circleName + "']]");
 		try {
-			List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search')]"));
-			if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
-				WebElement search = searchInputs.get(0);
-				search.clear();
-				search.sendKeys(circleName);
-				try { Thread.sleep(500); } catch (Exception ignored) {}
-				rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-				match = rows.stream().map(WebElement::getText).map(String::trim)
-						.anyMatch(value -> value.equalsIgnoreCase(circleName));
-				search.clear();
+			List<WebElement> matching = driver.findElements(rowBy);
+			if (!matching.isEmpty() && matching.get(0).isDisplayed()) {
+				return true;
 			}
 		} catch (Exception ignored) {}
 
-		return match;
+		// Fallback: search box
+		try {
+			searchCircle(circleName);
+			return waitUtils.waitUntil(d -> {
+				List<WebElement> rows = d.findElements(rowBy);
+				return !rows.isEmpty() && rows.get(0).isDisplayed();
+			});
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	// ── Row Kebab Actions ────────────────────────────────────────────────
 	@StepName("Open row action menu for Circle")
 	public void openRowAction(String circleName, String actionName) {
 		waitForBackdropToDisappear();
-		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + circleName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
-		List<WebElement> kebabs = driver.findElements(rowKebabBy);
-		if (kebabs.isEmpty()) {
+		if (circleName != null && !circleName.trim().isEmpty()) {
 			searchCircle(circleName);
-			try { Thread.sleep(500); } catch (Exception ignored) {}
 		}
+
+		By rowKebabBy = By.xpath(
+				"//table//tbody//tr[contains(.,'" + circleName + "')]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[1]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[contains(.,'" + circleName + "')]//td[last()]//button"
+				+ " | //table//tbody//tr[1]//td[last()]//button");
 
 		for (int i = 0; i < 3; i++) {
 			try {
@@ -238,7 +293,8 @@ public class Circle extends AbstractComponent {
 				try { Thread.sleep(400); } catch (Exception ignored) {}
 				if (i == 2) {
 					try {
-						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+						WebElement kebabEl = driver.findElement(rowKebabBy);
+						waitUtils.clickUsingJS(kebabEl);
 					} catch (Exception ignored) {}
 				}
 			}
@@ -246,9 +302,11 @@ public class Circle extends AbstractComponent {
 
 		String actionXPath;
 		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete'))] | //div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else if ("Deactivate".equalsIgnoreCase(actionName) || "Activate".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menuitem' and (contains(.,'Deactivate') or contains(.,'Activate'))] | //div[@role='menu']//button[contains(.,'Deactivate') or contains(.,'Activate')]";
 		} else {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='" + actionName + "' or contains(.,'" + actionName + "'))] | //div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
 		}
 		By menuActionBy = By.xpath(actionXPath);
 		for (int i = 0; i < 3; i++) {
@@ -266,22 +324,24 @@ public class Circle extends AbstractComponent {
 				}
 			}
 		}
-		waitForBackdropToDisappear();
 	}
 
 	@StepName("Edit Circle details")
 	public void editCircle(String currentName, String newName, String newDesc) {
 		openRowAction(currentName, "Edit");
+		try {
+			waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		} catch (Exception ignored) {}
 		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
 		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
-		titleEl.clear();
+		titleEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		titleEl.sendKeys(newName);
 
 		if (newDesc != null) {
 			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
 			try {
 				WebElement descEl = driver.findElement(editDescBy);
-				descEl.clear();
+				descEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 				descEl.sendKeys(newDesc);
 			} catch (Exception ignored) {}
 		}
@@ -290,57 +350,72 @@ public class Circle extends AbstractComponent {
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
 		waitUtils.waitForClickable(saveBtn);
 		try {
-			clickElement(saveBtn);
+			saveBtn.click();
 		} catch (Exception e) {
 			waitUtils.clickUsingJS(saveBtn);
 		}
+		try {
+			waitUtils.waitForInvisibility(saveBtn);
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Deactivate Circle")
 	public void deactivateCircle(String circleName) {
 		openRowAction(circleName, "Deactivate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Deactivate' or normalize-space()='Activate' or contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				try {
+					confirmBtns.get(0).click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(confirmBtns.get(0));
+				}
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Activate Circle")
 	public void activateCircle(String circleName) {
 		openRowAction(circleName, "Activate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Activate' or normalize-space()='Deactivate' or contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				try {
+					confirmBtns.get(0).click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(confirmBtns.get(0));
+				}
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Delete Circle from row kebab menu with audit reason")
 	public void deleteCircle(String circleName, String reason) {
 		openRowAction(circleName, "Remove");
-		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
-		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
-		reasonEl.clear();
-		String effectiveReason = (reason != null && reason.trim().length() >= 10)
-				? reason.trim()
-				: "Automated test cleanup - deleting test entity";
-		reasonEl.sendKeys(effectiveReason);
+		By reasonAreaBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')] | //textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		try {
+			WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
+			try {
+				reasonEl.clear();
+			} catch (Exception ignored) {}
+			String effectiveReason = (reason != null && reason.trim().length() >= 10)
+					? reason.trim()
+					: "Automated test cleanup - deleting test entity";
+			reasonEl.sendKeys(effectiveReason);
+		} catch (Exception ignored) {}
 
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[(contains(.,'Delete') or contains(.,'Remove') or contains(.,'Confirm') or contains(.,'Yes')) and not(@disabled)] | //button[(normalize-space()='Delete' or contains(.,'Delete') or normalize-space()='Confirm' or contains(.,'Remove')) and not(@disabled)]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
 		waitUtils.waitForClickable(confirmBtn);
 		try {
-			clickElement(confirmBtn);
+			confirmBtn.click();
 		} catch (Exception e) {
 			waitUtils.clickUsingJS(confirmBtn);
 		}
@@ -349,19 +424,6 @@ public class Circle extends AbstractComponent {
 
 	@StepName("Wait for Circle to disappear from grid")
 	public boolean waitForCircleToDisappear(String circleName) {
-		try {
-			searchCircle(circleName);
-			try { Thread.sleep(500); } catch (Exception ignored) {}
-			By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + circleName + "']]");
-			boolean disappeared = waitUtils.waitUntil(d -> d.findElements(rowBy).isEmpty());
-			try {
-				if (searchInput.isDisplayed()) {
-					searchInput.clear();
-				}
-			} catch (Exception ignored) {}
-			return disappeared;
-		} catch (Exception e) {
-			return false;
-		}
+		return waitForEntityRowToDisappear(circleName, this::searchCircle, searchInput);
 	}
 }

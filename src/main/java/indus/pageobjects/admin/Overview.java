@@ -30,16 +30,16 @@ public class Overview extends AbstractComponent {
     @FindBy(xpath = "//h1[contains(text(),'Welcome back')]")
     private WebElement welcomeHeading;
 
-    @FindBy(xpath = "//p[normalize-space()='Overall Compliance']")
+    @FindBy(xpath = "//p[normalize-space()='Overall Compliance'] | //*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'OVERALL COMPLIANCE')]")
     private WebElement overallComplianceHeader;
 
     @FindBy(xpath = "//button[contains(.,'Refresh')]")
     private WebElement refreshButton;
 
-    @FindBy(xpath = "//p[normalize-space()='Overall Compliance']/preceding::span[contains(@class,'font-bold')][1] | //div[contains(@class,'relative shrink-0')]//span[contains(@class,'font-bold')]")
+    @FindBy(xpath = "//*[contains(translate(normalize-space(.),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'OVERALL COMPLIANCE')]/preceding::*[contains(text(),'%')][1] | //*[normalize-space()='Compliance']/following::*[contains(text(),'%')][1] | //div[contains(@class,'relative shrink-0')]//*[contains(text(),'%')]")
     private WebElement compliancePercentageText;
 
-    @FindBy(xpath = "//p[normalize-space()='Leaderboard'] | //div[contains(@class,'border-l-4 border-indus-green')]")
+    @FindBy(xpath = "//p[normalize-space()='Leaderboard'] | //*[contains(translate(normalize-space(.),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'LEADERBOARD')]")
     private WebElement leaderboardSection;
 
     public void goToOverview() {
@@ -55,7 +55,15 @@ public class Overview extends AbstractComponent {
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(overallComplianceHeader);
+        waitForBackdropToDisappear();
+        try {
+            waitUtils.waitForUrlContains("/admin");
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(overallComplianceHeader);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'COMPLIANCE')]"));
+        }
     }
 
     public String getWelcomeText() {

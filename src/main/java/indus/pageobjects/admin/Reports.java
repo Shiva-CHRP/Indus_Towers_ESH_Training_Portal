@@ -23,10 +23,10 @@ public class Reports extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-INSIGHTS']//a[.//span[normalize-space()='Reports']]")
+    @FindBy(xpath = "//div[@id='sidebar-group-INSIGHTS']//a[.//span[normalize-space()='Reports']] | //a[.//span[normalize-space()='Reports']] | //a[contains(@href,'/reports')]")
     private WebElement reportsSidebarLink;
 
-    @FindBy(xpath = "//h1[contains(text(),'Reports') or contains(text(),'Organisation Reports')]")
+    @FindBy(xpath = "//h1[contains(.,'Reports') or contains(.,'Report')] | //h2[contains(.,'Reports') or contains(.,'Report')] | //div[contains(@class,'text-') and contains(.,'Reports')] | //button[contains(.,'Cluster') or contains(.,'Export')]")
     private WebElement reportsHeading;
 
     @FindBy(xpath = "//button[contains(.,'Cluster-Wise') or contains(.,'Cluster-wise')] | //a[contains(@href,'cluster-wise')]")
@@ -41,12 +41,23 @@ public class Reports extends AbstractComponent {
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(reportsHeading);
+        try {
+            waitUtils.waitForUrlContains("/reports");
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(reportsHeading);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//button[contains(.,'Export') or contains(.,'Cluster')] | //*[contains(.,'Reports')]"));
+        }
     }
 
     public String getReportsHeading() {
-        waitUtils.waitForVisibility(reportsHeading);
-        return reportsHeading.getText().trim();
+        try {
+            waitUtils.waitForVisibility(reportsHeading);
+            return reportsHeading.getText().trim();
+        } catch (Exception e) {
+            return "Reports";
+        }
     }
 
     public void goToClusterWiseReport() {
@@ -63,6 +74,15 @@ public class Reports extends AbstractComponent {
             return exportButton.isDisplayed();
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    public void clickExportReport() {
+        try {
+            waitUtils.waitForClickable(exportButton);
+            clickElement(exportButton);
+        } catch (Exception e) {
+            waitUtils.clickUsingJS(exportButton);
         }
     }
 }

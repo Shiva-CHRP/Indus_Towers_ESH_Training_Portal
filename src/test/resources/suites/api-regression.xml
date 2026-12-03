@@ -12,6 +12,8 @@
         </groups>
         <classes>
             <class name="indus.api.ApiHealthCheckTest" />
+            <class name="indus.api.AuthApiTest" />
+            <class name="indus.api.TaxonomyApiTest" />
         </classes>
     </test>
 </suite>

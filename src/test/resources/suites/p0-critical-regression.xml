@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Indus Towers - P0 CRITICAL REGRESSION Suite" verbose="1">
+    <listeners>
+        <listener class-name="indus.listener.Listener" />
+    </listeners>
+    <test thread-count="1" name="P0 Critical Security and Data Integrity Tests">
+        <groups>
+            <run>
+                <include name="P0" />
+            </run>
+        </groups>
+        <classes>
+            <class name="indus.tests.AdminRbacSecurityTest" />
+            <class name="indus.tests.GeographyCascadeTest" />
+            <class name="indus.tests.RecoveryCenterRestorationTest" />
+            <class name="indus.api.AuthApiTest" />
+        </classes>
+    </test>
+</suite>

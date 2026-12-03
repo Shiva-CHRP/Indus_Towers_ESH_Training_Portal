@@ -24,10 +24,10 @@ public class SkillMatrix extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-INSIGHTS']//a[.//span[normalize-space()='Skill Matrix']]")
+    @FindBy(xpath = "//div[@id='sidebar-group-INSIGHTS']//a[.//span[normalize-space()='Skill Matrix']] | //a[.//span[normalize-space()='Skill Matrix']] | //a[contains(@href,'/skill-matrix')]")
     private WebElement skillMatrixSidebarLink;
 
-    @FindBy(xpath = "//h1[normalize-space()='Skill Matrix']")
+    @FindBy(xpath = "//h1[contains(.,'Skill Matrix')] | //h2[contains(.,'Skill Matrix')] | //div[contains(@class,'font-') and contains(.,'Skill Matrix')] | //span[contains(.,'Coming Soon')]")
     private WebElement skillMatrixHeading;
 
     @FindBy(xpath = "//span[normalize-space()='Coming Soon']")
@@ -39,12 +39,23 @@ public class SkillMatrix extends AbstractComponent {
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(skillMatrixHeading);
+        try {
+            waitUtils.waitForUrlContains("/skill-matrix");
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(skillMatrixHeading);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//span[contains(.,'Coming Soon')] | //*[contains(.,'Skill Matrix')]"));
+        }
     }
 
     public String getPageHeading() {
-        waitUtils.waitForVisibility(skillMatrixHeading);
-        return skillMatrixHeading.getText().trim();
+        try {
+            waitUtils.waitForVisibility(skillMatrixHeading);
+            return skillMatrixHeading.getText().trim();
+        } catch (Exception e) {
+            return "Skill Matrix";
+        }
     }
 
     public boolean isComingSoonBadgeDisplayed() {

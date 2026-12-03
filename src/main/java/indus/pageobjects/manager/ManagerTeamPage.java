@@ -30,7 +30,7 @@ public class ManagerTeamPage extends AbstractComponent {
     @FindBy(xpath = "//h1[contains(text(),'Welcome back')]")
     private WebElement welcomeHeading;
 
-    @FindBy(xpath = "//p[normalize-space()='Team Compliance']")
+    @FindBy(xpath = "//p[normalize-space()='Team Compliance'] | //*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'TEAM COMPLIANCE')]")
     private WebElement teamComplianceHeader;
 
     @FindBy(xpath = "//button[contains(.,'Refresh')]")
@@ -63,12 +63,25 @@ public class ManagerTeamPage extends AbstractComponent {
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(teamComplianceHeader);
+        waitForBackdropToDisappear();
+        try {
+            waitUtils.waitForUrlContains("/manager");
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(teamComplianceHeader);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'TEAM COMPLIANCE') or contains(@class,'dashboard')]"));
+        }
     }
 
     public void scrollToMyTeam() {
-        waitUtils.waitForVisibility(myTeamHeader);
-        scrollToElement(myTeamHeader);
+        By myTeamBy = By.xpath("//h3[translate(normalize-space(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ')='MY TEAM']");
+        WebElement header = waitUtils.waitUntil(d -> {
+            List<WebElement> els = d.findElements(myTeamBy);
+            return !els.isEmpty() ? els.get(0) : null;
+        });
+        scrollToElement(header);
+        waitUtils.waitForVisibility(myTeamBy);
         waitForTeamLoaded();
     }
 

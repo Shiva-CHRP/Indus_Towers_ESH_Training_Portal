@@ -13,6 +13,7 @@
         <classes>
             <class name="indus.tests.AdminPortalTest" />
             <class name="indus.tests.AdminTest" />
+            <class name="indus.tests.UsersMassEditTest" />
         </classes>
     </test>
 </suite>

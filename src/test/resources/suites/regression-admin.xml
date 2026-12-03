@@ -13,6 +13,17 @@
         <classes>
             <class name="indus.tests.AdminPortalTest" />
             <class name="indus.tests.AdminTest" />
+            <class name="indus.tests.AdminRbacSecurityTest" />
+            <class name="indus.tests.FieldBoundaryTest" />
+            <class name="indus.tests.AdvancedUserFilteringTest" />
+            <class name="indus.tests.DataExportVerificationTest" />
+            <class name="indus.tests.EventLifecycleTest" />
+            <class name="indus.tests.AssessmentBoundaryTest" />
+            <class name="indus.tests.BulkUserIngestionTest" />
+            <class name="indus.tests.CourseAssetUploadTest" />
+            <class name="indus.tests.RecoveryCenterRestorationTest" />
+            <class name="indus.tests.GeographyCascadeTest" />
+            <class name="indus.tests.UsersMassEditTest" />
         </classes>
     </test>
 </suite>

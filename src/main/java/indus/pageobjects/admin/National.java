@@ -18,7 +18,7 @@ public class National extends AbstractComponent {
 		super(driver);
 		PageFactory.initElements(driver, this);
 	}
-	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='National']]")
+	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='National']] | //a[.//span[normalize-space()='National']] | //a[contains(@href,'/national')]")
 	WebElement national;
 	
 	@FindBy(xpath = "//h1[normalize-space()='Nationals']")
@@ -55,9 +55,15 @@ public class National extends AbstractComponent {
 	
 	public void goToNational() {
 		waitForBackdropToDisappear();
-		waitElementToBeClickable(national);
-		clickElement(national);
-		waitElementToAppear(nationalScreenName);
+		openSidebarSection("National", "/master/nationals");
+		try {
+			waitUtils.waitForUrlContains("/nationals");
+		} catch (Exception ignored) {}
+		try {
+			waitElementToAppear(nationalScreenName);
+		} catch (Exception e) {
+			waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'National')] | //h2[contains(.,'National')] | //button[contains(.,'Add National')]"));
+		}
 	}
 	
 	public String nationalScreenName() {
@@ -118,8 +124,11 @@ public class National extends AbstractComponent {
 	}
 	
 	public void createNational() {
-		if (submit.isEnabled()) {
+		try {
+			waitUtils.waitForClickable(submit);
 			clickElement(submit);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(submit);
 		}
 	}
 
@@ -142,9 +151,15 @@ public class National extends AbstractComponent {
 	@StepName("Search National by name")
 	public void searchNational(String query) {
 		try {
-			waitForVisibility(searchInput);
-			searchInput.clear();
-			searchInput.sendKeys(query);
+			waitForBackdropToDisappear();
+			waitUtils.scrollIntoView(searchInput);
+			waitUtils.waitForVisibility(searchInput);
+			searchInput.click();
+			searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+			if (query != null && !query.isEmpty()) {
+				searchInput.sendKeys(query);
+			}
+			try { Thread.sleep(600); } catch (Exception ignored) {}
 		} catch (Exception ignored) {}
 	}
 
@@ -160,46 +175,39 @@ public class National extends AbstractComponent {
 	}
 
 	public boolean isNationalPresent(String columnName, String nationalName) {
-		int columnIndex = getColumnIndex("Title");
-		if (columnIndex == -1) {
-			columnIndex = 1;
-		}
-
-		List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-		boolean match = rows.stream().map(WebElement::getText).map(String::trim)
-				.anyMatch(value -> value.equalsIgnoreCase(nationalName));
-		if (match) {
-			return true;
-		}
-
-		// Fallback: check search box if entity is on another page
+		By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + nationalName + "']]");
 		try {
-			List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search')]"));
-			if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
-				WebElement search = searchInputs.get(0);
-				search.clear();
-				search.sendKeys(nationalName);
-				try { Thread.sleep(500); } catch (Exception ignored) {}
-				rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-				match = rows.stream().map(WebElement::getText).map(String::trim)
-						.anyMatch(value -> value.equalsIgnoreCase(nationalName));
-				search.clear();
+			List<WebElement> matching = driver.findElements(rowBy);
+			if (!matching.isEmpty() && matching.get(0).isDisplayed()) {
+				return true;
 			}
 		} catch (Exception ignored) {}
 
-		return match;
+		// Fallback: search box
+		try {
+			searchNational(nationalName);
+			return waitUtils.waitUntil(d -> {
+				List<WebElement> rows = d.findElements(rowBy);
+				return !rows.isEmpty() && rows.get(0).isDisplayed();
+			});
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	// ── Row Kebab Actions ────────────────────────────────────────────────
 	@StepName("Open row action menu for National")
 	public void openRowAction(String nationalName, String actionName) {
 		waitForBackdropToDisappear();
-		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + nationalName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
-		List<WebElement> kebabs = driver.findElements(rowKebabBy);
-		if (kebabs.isEmpty()) {
+		if (nationalName != null && !nationalName.trim().isEmpty()) {
 			searchNational(nationalName);
-			try { Thread.sleep(500); } catch (Exception ignored) {}
 		}
+
+		By rowKebabBy = By.xpath(
+				"//table//tbody//tr[contains(.,'" + nationalName + "')]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[1]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[contains(.,'" + nationalName + "')]//td[last()]//button"
+				+ " | //table//tbody//tr[1]//td[last()]//button");
 
 		for (int i = 0; i < 3; i++) {
 			try {
@@ -212,7 +220,8 @@ public class National extends AbstractComponent {
 				try { Thread.sleep(400); } catch (Exception ignored) {}
 				if (i == 2) {
 					try {
-						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+						WebElement kebabEl = driver.findElement(rowKebabBy);
+						waitUtils.clickUsingJS(kebabEl);
 					} catch (Exception ignored) {}
 				}
 			}
@@ -220,9 +229,11 @@ public class National extends AbstractComponent {
 
 		String actionXPath;
 		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete'))] | //div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else if ("Deactivate".equalsIgnoreCase(actionName) || "Activate".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menuitem' and (contains(.,'Deactivate') or contains(.,'Activate'))] | //div[@role='menu']//button[contains(.,'Deactivate') or contains(.,'Activate')]";
 		} else {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='" + actionName + "' or contains(.,'" + actionName + "'))] | //div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
 		}
 		By menuActionBy = By.xpath(actionXPath);
 		for (int i = 0; i < 3; i++) {
@@ -248,14 +259,14 @@ public class National extends AbstractComponent {
 		openRowAction(currentName, "Edit");
 		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
 		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
-		titleEl.clear();
+		titleEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		titleEl.sendKeys(newName);
 
 		if (newDesc != null) {
 			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
 			try {
 				WebElement descEl = driver.findElement(editDescBy);
-				descEl.clear();
+				descEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 				descEl.sendKeys(newDesc);
 			} catch (Exception ignored) {}
 		}
@@ -274,43 +285,47 @@ public class National extends AbstractComponent {
 	@StepName("Deactivate National")
 	public void deactivateNational(String nationalName) {
 		openRowAction(nationalName, "Deactivate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Deactivate' or normalize-space()='Activate' or contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				clickElement(confirmBtns.get(0));
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Activate National")
 	public void activateNational(String nationalName) {
 		openRowAction(nationalName, "Activate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Activate' or normalize-space()='Deactivate' or contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				clickElement(confirmBtns.get(0));
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Delete National from row kebab menu with audit reason")
 	public void deleteNational(String nationalName, String reason) {
 		openRowAction(nationalName, "Remove");
-		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
-		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
-		reasonEl.clear();
-		String effectiveReason = (reason != null && reason.trim().length() >= 10)
-				? reason.trim()
-				: "Automated test cleanup - deleting test entity";
-		reasonEl.sendKeys(effectiveReason);
+		By reasonAreaBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')] | //textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		try {
+			WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
+			try {
+				reasonEl.clear();
+			} catch (Exception ignored) {}
+			String effectiveReason = (reason != null && reason.trim().length() >= 10)
+					? reason.trim()
+					: "Automated test cleanup - deleting test entity";
+			reasonEl.sendKeys(effectiveReason);
+		} catch (Exception ignored) {}
 
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[(contains(.,'Delete') or contains(.,'Remove') or contains(.,'Confirm') or contains(.,'Yes')) and not(@disabled)] | //button[(normalize-space()='Delete' or contains(.,'Delete') or normalize-space()='Confirm' or contains(.,'Remove')) and not(@disabled)]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
 		waitUtils.waitForClickable(confirmBtn);
 		try {

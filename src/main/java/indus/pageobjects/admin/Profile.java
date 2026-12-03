@@ -24,10 +24,10 @@ public class Profile extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-ACCOUNT']//a[.//span[normalize-space()='Profile']]")
+    @FindBy(xpath = "//a[.//span[normalize-space()='Profile']] | //a[contains(@href,'/profile')]")
     private WebElement profileSidebarLink;
 
-    @FindBy(xpath = "//h3[normalize-space()='Personal Information']")
+    @FindBy(xpath = "//h1[contains(.,'Profile')] | //h2[contains(.,'Profile')] | //h3[contains(.,'Personal Information') or contains(.,'Profile')] | //button[contains(.,'Change Password')]")
     private WebElement personalInformationHeading;
 
     @FindBy(xpath = "//button[contains(.,'Change Password')]")
@@ -53,6 +53,10 @@ public class Profile extends AbstractComponent {
 
     public void goToProfile() {
         openSidebarSection("Profile", "/profile");
+        try {
+            waitUtils.waitForUrlContains("/profile");
+        } catch (Exception ignored) {
+        }
         waitForPageLoaded();
     }
 

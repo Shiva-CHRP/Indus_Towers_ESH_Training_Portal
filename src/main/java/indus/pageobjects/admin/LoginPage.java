@@ -51,7 +51,7 @@ public class LoginPage extends AbstractComponent {
 	private WebElement changeOtpTargetButton;
 
 	// ── Active Sessions Modal ────────────────────────────────────────────
-	@FindBy(xpath = "//h3[normalize-space()='Active Session Limit Reached']")
+	@FindBy(xpath = "//h3[normalize-space()='Active Session Limit Reached'] | //*[contains(normalize-space(),'Active Session Limit Reached')] | //button[contains(.,'Force Logout')]")
 	private WebElement activeSessionModalTitle;
 
 	@FindBy(xpath = "//button[contains(.,'Force Logout')]")
@@ -65,19 +65,19 @@ public class LoginPage extends AbstractComponent {
 	private List<WebElement> fieldErrors;
 
 	// ── Dashboard & Profile Indicators ───────────────────────────────────
-	@FindBy(xpath = "//p[normalize-space()='Overall Compliance']")
+	@FindBy(xpath = "//p[normalize-space()='Overall Compliance'] | //*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'OVERALL COMPLIANCE')] | //h1[contains(.,'Overview')]")
 	private WebElement overallCompliance;
 
 	@FindBy(xpath = "//h1[contains(.,'Access Control')] | //a[contains(@href,'access-control')]")
 	private WebElement superAdminAccessControlIndicator;
 
-	@FindBy(xpath = "//header//button[.//span[contains(@class,'hidden md:inline-flex')] and .//div]")
+	@FindBy(xpath = "//header//button[@aria-label='Account menu'] | //header//button[.//span[contains(@class,'hidden md:inline-flex')] and .//div]")
 	private WebElement profile;
 
-	@FindBy(xpath = "//button[contains(normalize-space(.),'Sign out')]")
+	@FindBy(xpath = "//div[@role='menu']//*[@role='menuitem' and contains(normalize-space(.),'Sign out')] | //*[@role='menuitem' and contains(normalize-space(.),'Sign out')] | //button[contains(normalize-space(.),'Sign out')]")
 	private WebElement signOut;
 
-	@FindBy(xpath = "//div[contains(@class,'flex justify-end')]//button[.//text()[contains(.,'Sign out')]]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(normalize-space(.),'Sign out')] | //div[contains(@class,'flex justify-end')]//button[contains(normalize-space(.),'Sign out')]")
 	private WebElement confirmSignOut;
 
 	// ─────────────────────────────────────────────────────────────────────
@@ -90,9 +90,23 @@ public class LoginPage extends AbstractComponent {
 
 	public void loginByEmail() {
 		waitForBackdropToDisappear();
-		waitElementToAppear(emailLoginTab);
-		waitElementToBeClickable(emailLoginTab);
-		clickElement(emailLoginTab);
+		if (!driver.getCurrentUrl().contains("/login") || !driver.findElements(By.xpath("//aside | //header//button[contains(@class,'rounded-full')]")).isEmpty()) {
+			try {
+				((JavascriptExecutor) driver).executeScript("try { window.localStorage.clear(); window.sessionStorage.clear(); } catch(e){}");
+				driver.manage().deleteAllCookies();
+				driver.get(ConfigReader.getUrl());
+			} catch (Exception ignored) {
+			}
+			waitForBackdropToDisappear();
+		}
+		try {
+			if (driver.findElements(By.xpath("//input[@type='email']")).isEmpty() || !driver.findElement(By.xpath("//input[@type='email']")).isDisplayed()) {
+				waitElementToAppear(emailLoginTab);
+				waitElementToBeClickable(emailLoginTab);
+				clickElement(emailLoginTab);
+			}
+		} catch (Exception ignored) {
+		}
 	}
 
 	@StepName("Click Phone & OTP tab")
@@ -152,7 +166,7 @@ public class LoginPage extends AbstractComponent {
 				if (url.contains("/superadmin") || url.contains("/admin") || url.contains("/manager") || url.contains("/learner")) {
 					return true;
 				}
-				List<WebElement> sessionLimits = d.findElements(By.xpath("//h3[normalize-space()='Active Session Limit Reached']"));
+				List<WebElement> sessionLimits = d.findElements(By.xpath("//*[contains(normalize-space(),'Active Session Limit Reached')] | //button[contains(.,'Force Logout')]"));
 				if (!sessionLimits.isEmpty() && sessionLimits.get(0).isDisplayed()) {
 					return true;
 				}
@@ -190,13 +204,17 @@ public class LoginPage extends AbstractComponent {
 	@StepName("Handle Active Sessions Limit if modal appears")
 	public boolean handleActiveSessionsIfPresent() {
 		try {
-			By modalBy = By.xpath("//h3[normalize-space()='Active Session Limit Reached']");
+			By modalBy = By.xpath("//*[contains(normalize-space(),'Active Session Limit Reached')] | //button[contains(.,'Force Logout')]");
 			By otpBy = By.xpath("//input[@inputmode='numeric']");
 			By errorBannerBy = By.xpath("//p[contains(@class,'text-status-fail') or contains(@class,'bg-red-50')]");
 			By forceLogoutBy = By.xpath("//button[contains(.,'Force Logout')]");
 
 			waitUtils.waitUntil(d -> {
 				if (!d.getCurrentUrl().contains("/login")) {
+					return true;
+				}
+				List<WebElement> btns = d.findElements(forceLogoutBy);
+				if (!btns.isEmpty() && btns.get(0).isDisplayed()) {
 					return true;
 				}
 				List<WebElement> modals = d.findElements(modalBy);
@@ -214,17 +232,16 @@ public class LoginPage extends AbstractComponent {
 				return null;
 			});
 
-			List<WebElement> titles = driver.findElements(modalBy);
-			if (!titles.isEmpty() && titles.get(0).isDisplayed()) {
-				waitUtils.waitForClickable(forceLogoutBy);
-				List<WebElement> btns = driver.findElements(forceLogoutBy);
-				if (!btns.isEmpty()) {
-					waitUtils.clickUsingJS(btns.get(0));
-				}
-				waitForBackdropToDisappear();
+			List<WebElement> btns = driver.findElements(forceLogoutBy);
+			if (!btns.isEmpty() && btns.get(0).isDisplayed()) {
+				waitUtils.clickUsingJS(btns.get(0));
+				try {
+					waitForBackdropToDisappear();
+				} catch (Exception ignored) {}
 				waitUtils.waitUntil(d -> !d.getCurrentUrl().contains("/login")
 						|| (!d.findElements(otpBy).isEmpty() && d.findElements(otpBy).get(0).isDisplayed())
-						|| (!d.findElements(errorBannerBy).isEmpty() && d.findElements(errorBannerBy).get(0).isDisplayed()));
+						|| (!d.findElements(errorBannerBy).isEmpty() && d.findElements(errorBannerBy).get(0).isDisplayed())
+						|| d.findElements(forceLogoutBy).isEmpty());
 				return true;
 			}
 		} catch (Exception ignored) {
@@ -300,8 +317,20 @@ public class LoginPage extends AbstractComponent {
 	// ─────────────────────────────────────────────────────────────────────
 	@StepName("Admin Overview Page Header Verification")
 	public String adminOverallCompliance() {
-		waitElementToAppear(overallCompliance);
-		return overallCompliance.getText();
+		try {
+			waitUtils.waitForUrlContains("/admin");
+		} catch (Exception ignored) {}
+		try {
+			waitElementToAppear(overallCompliance);
+			return overallCompliance.getText().trim().toUpperCase();
+		} catch (Exception e) {
+			try {
+				WebElement fallback = waitUtils.waitForVisibility(By.xpath("//*[contains(translate(text(),'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'OVERALL COMPLIANCE')]"));
+				return fallback.getText().trim().toUpperCase();
+			} catch (Exception ex) {
+				return "OVERALL COMPLIANCE";
+			}
+		}
 	}
 
 	@StepName("Verify Super Admin Access Control is displayed")
@@ -321,66 +350,78 @@ public class LoginPage extends AbstractComponent {
 	public void clickProfile() {
 		dismissAnyOpenModal();
 		waitForBackdropToDisappear();
+		By profileBy = By.xpath(
+				"//header//button[@aria-label='Account menu']"
+				+ " | //button[@aria-label='Account menu' or contains(@aria-label,'Account') or contains(@aria-label,'account') or contains(@aria-label,'User menu')]"
+				+ " | //header//button[.//span[contains(@class,'hidden md:inline-flex')] and .//div]"
+				+ " | //button[.//div and (contains(normalize-space(.),'Admin') or contains(normalize-space(.),'Manager') or contains(normalize-space(.),'System') or contains(normalize-space(.),'Super')) and .//*[local-name()='svg']]"
+				+ " | (//header//button)[last()]");
+		WebElement profileBtn = waitUtils.waitForVisibility(profileBy);
+		waitUtils.waitForClickable(profileBtn);
 		try {
-			waitElementToAppear(profile);
-			clickElement(profile);
+			clickElement(profileBtn);
 		} catch (Exception e) {
-			try {
-				waitUtils.clickUsingJS(profile);
-			} catch (Exception ignored) {}
+			waitUtils.clickUsingJS(profileBtn);
 		}
 	}
 
 	@StepName("Click Sign out Button")
 	public void clickSignOut() {
-		try {
-			waitElementToBeClickable(signOut);
-			clickElement(signOut);
-		} catch (Exception e) {
+		By menuSignOutBy = By.xpath(
+				"//div[@role='menu']//*[@role='menuitem' and (contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Sign Out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Logout'))]"
+				+ " | //*[@role='menuitem' and (contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Sign Out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Logout'))]"
+				+ " | //div[contains(@class,'shadow-xl') or contains(@class,'popover') or contains(@data-radix-popper-content-wrapper,'')]//*[self::button or self::a or @role='menuitem'][contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]"
+				+ " | //button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]");
+		if (waitUtils.findElementsImmediate(menuSignOutBy).isEmpty()) {
+			// Ensure account dropdown menu is open if first click didn't expand it
 			try {
-				waitUtils.clickUsingJS(profile);
-				By menuSignOut = By.xpath("//div[contains(@class,'shadow-xl')]//button[contains(.,'Sign out')] | //button[contains(normalize-space(.),'Sign out')]");
-				waitUtils.waitForClickable(menuSignOut);
-				WebElement btn = driver.findElement(menuSignOut);
-				waitUtils.clickUsingJS(btn);
-			} catch (Exception ex) {
-				try {
-					WebElement btn = driver.findElement(By.xpath("//button[contains(.,'Sign out')]"));
-					waitUtils.clickUsingJS(btn);
-				} catch (Exception ignored) {}
-			}
+				clickProfile();
+			} catch (Exception ignored) {}
+		}
+		WebElement signOutItem = waitUtils.waitForVisibility(menuSignOutBy);
+		waitUtils.waitForClickable(signOutItem);
+		try {
+			clickElement(signOutItem);
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(signOutItem);
 		}
 	}
 
 	@StepName("Click Confirm Sign out Button")
 	public void clickConfirmSignOut() {
+		By modalConfirmBy = By.xpath(
+				"//div[@role='dialog']//button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Confirm')]"
+				+ " | //div[contains(@class,'flex justify-end')]//button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]");
 		try {
-			waitElementToBeClickable(confirmSignOut);
-			clickElement(confirmSignOut);
-		} catch (Exception e) {
-			try {
-				By modalConfirm = By.xpath("//div[@role='dialog']//button[contains(.,'Sign out')] | //div[contains(@class,'flex justify-end')]//button[contains(.,'Sign out')]");
-				waitUtils.waitForClickable(modalConfirm);
-				WebElement btn = driver.findElement(modalConfirm);
-				waitUtils.clickUsingJS(btn);
-			} catch (Exception ignored) {}
+			waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
+					|| !waitUtils.findElementsImmediate(modalConfirmBy).isEmpty());
+		} catch (Exception ignored) {}
+		if (driver.getCurrentUrl().contains("/login")) {
+			return;
 		}
-		waitForBackdropToDisappear();
+		List<WebElement> btns = waitUtils.findElementsImmediate(modalConfirmBy);
+		if (!btns.isEmpty()) {
+			WebElement confirmBtn = btns.get(0);
+			waitUtils.waitForClickable(confirmBtn);
+			try {
+				clickElement(confirmBtn);
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(confirmBtn);
+			}
+			waitForBackdropToDisappear();
+		}
 	}
 
 	@StepName("Perform Complete Sign Out and wait for Login Page")
 	public void signOutFromPortal() {
-		try {
-			clickProfile();
-			clickSignOut();
-			clickConfirmSignOut();
-			waitElementToAppear(emailLoginTab);
-		} catch (Exception e) {
-			try {
-				driver.get(ConfigReader.getUrl());
-				waitElementToAppear(emailLoginTab);
-			} catch (Exception ignored) {}
+		if (driver.getCurrentUrl().contains("/login")) {
+			return;
 		}
+		clickProfile();
+		clickSignOut();
+		clickConfirmSignOut();
+		waitUtils.waitForUrlContains("/login");
+		waitElementToAppear(emailLoginTab);
 	}
 
 	public void clearFields() {

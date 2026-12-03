@@ -39,6 +39,9 @@ on:
           - Regression
           - E2E
           - Full
+          - P0-Critical-Regression
+          - P1-High-Regression
+          - P2-Medium-Regression
       ui_portal:
         description: '[UI] Select Portal Scope'
         required: false
@@ -242,6 +245,8 @@ jobs:
           if [ "$CATEGORY_UPPER" = "UI" ] || [ "$CATEGORY_UPPER" = "BOTH" ]; then
             if [ -f "src/test/resources/suites/${UI_SUITE_LOWER}-${UI_PORTAL_LOWER}.xml" ]; then
               UI_SUITE_FILE="src/test/resources/suites/${UI_SUITE_LOWER}-${UI_PORTAL_LOWER}.xml"
+            elif [ -f "src/test/resources/suites/${UI_SUITE_LOWER}.xml" ]; then
+              UI_SUITE_FILE="src/test/resources/suites/${UI_SUITE_LOWER}.xml"
             elif [ -f "src/test/resources/testng-${UI_PORTAL_LOWER}.xml" ]; then
               UI_SUITE_FILE="src/test/resources/testng-${UI_PORTAL_LOWER}.xml"
             elif [ -f "src/test/resources/testng-${UI_SUITE_LOWER}.xml" ]; then

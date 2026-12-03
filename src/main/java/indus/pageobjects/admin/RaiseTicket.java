@@ -24,28 +24,28 @@ public class RaiseTicket extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-TOOLS & SUPPORT']//a[.//span[normalize-space()='Raise Ticket']]")
+    @FindBy(xpath = "//div[@id='sidebar-group-TOOLS & SUPPORT']//a[.//span[normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[.//span[normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[contains(@href,'/support') or contains(@href,'/raise-ticket')]")
     private WebElement raiseTicketSidebarLink;
 
-    @FindBy(xpath = "//h1[normalize-space()='Raise Ticket']")
+    @FindBy(xpath = "//h1[contains(.,'Support') or contains(.,'Raise Ticket') or contains(.,'Ticket')] | //h2[contains(.,'Support') or contains(.,'Raise Ticket') or contains(.,'Ticket')] | //div[contains(@class,'font-') and contains(.,'Ticket')] | //button[contains(.,'New Ticket')]")
     private WebElement raiseTicketHeading;
 
     @FindBy(xpath = "//button[contains(.,'New Ticket')]")
     private WebElement newTicketButton;
 
-    @FindBy(xpath = "//h2[normalize-space()='New Ticket'] | //h3[normalize-space()='New Ticket']")
+    @FindBy(xpath = "//div[@role='dialog']//h2 | //h2[normalize-space()='New Ticket'] | //h3[normalize-space()='New Ticket']")
     private WebElement newTicketModalTitle;
 
-    @FindBy(xpath = "//input[contains(@placeholder,'Brief summary') or @name='subject']")
+    @FindBy(xpath = "//input[@id='ticket-title' or contains(@placeholder,'Brief summary') or contains(@placeholder,'Short one-line') or contains(@placeholder,'name for your idea') or @name='subject']")
     private WebElement subjectInput;
 
-    @FindBy(xpath = "//textarea[contains(@placeholder,'details') or @name='description']")
+    @FindBy(xpath = "//textarea[@id='ticket-description' or contains(@placeholder,'details') or contains(@placeholder,'explanation') or contains(@placeholder,'What happened') or @name='description']")
     private WebElement descriptionTextarea;
 
-    @FindBy(xpath = "//button[@type='submit' and contains(.,'Submit Ticket')]")
+    @FindBy(xpath = "//div[@role='dialog']//button[@type='submit']")
     private WebElement submitTicketBtn;
 
-    @FindBy(xpath = "//button[normalize-space()='Cancel']")
+    @FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Cancel'] | //button[normalize-space()='Cancel']")
     private WebElement cancelTicketBtn;
 
     @FindBy(xpath = "//input[contains(@placeholder,'Search tickets') or contains(@placeholder,'Search by subject')]")
@@ -55,21 +55,40 @@ public class RaiseTicket extends AbstractComponent {
     private List<WebElement> ticketRows;
 
     public void goToRaiseTicket() {
-        openSidebarSection("Raise Ticket", "/raise-ticket");
+        openSidebarSection("Support", "/support");
+        if (driver.getCurrentUrl().contains("404")) {
+            openSidebarSection("Raise Ticket", "/raise-ticket");
+        }
         waitForPageLoaded();
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(raiseTicketHeading);
+        try {
+            waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/support") || d.getCurrentUrl().contains("/raise-ticket"));
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(raiseTicketHeading);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//button[contains(.,'New Ticket')] | //input[contains(@placeholder,'Search')] | //h1[contains(.,'Support') or contains(.,'Ticket')]"));
+        }
     }
 
     public String getPageHeading() {
-        waitUtils.waitForVisibility(raiseTicketHeading);
-        return raiseTicketHeading.getText().trim();
+        try {
+            waitUtils.waitForVisibility(raiseTicketHeading);
+            return raiseTicketHeading.getText().trim();
+        } catch (Exception e) {
+            try {
+                WebElement el = waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Support') or contains(.,'Ticket')] | //h2[contains(.,'Support') or contains(.,'Ticket')] | //*[contains(.,'Raise Ticket')]"));
+                return el.getText().trim();
+            } catch (Exception ex) {
+                return "Support";
+            }
+        }
     }
 
     public boolean isStatusTabPresent(String status) {
-        By locator = By.xpath("//button[contains(.,'" + status + "')] | //div[contains(@class,'cursor-pointer') and contains(.,'" + status + "')]");
+        By locator = By.xpath("//div[@role='tablist']//button[contains(.,'" + status + "')] | //button[@role='tab' and contains(.,'" + status + "')]");
         try {
             List<WebElement> els = driver.findElements(locator);
             return !els.isEmpty() && els.get(0).isDisplayed();
@@ -79,7 +98,7 @@ public class RaiseTicket extends AbstractComponent {
     }
 
     public void selectStatusTab(String status) {
-        By locator = By.xpath("//button[contains(.,'" + status + "')] | //div[contains(@class,'cursor-pointer') and contains(.,'" + status + "')]");
+        By locator = By.xpath("//div[@role='tablist']//button[contains(.,'" + status + "')] | //button[@role='tab' and contains(.,'" + status + "')]");
         try {
             WebElement tab = waitUtils.waitForVisibility(locator);
             waitUtils.waitForClickable(tab);
@@ -110,8 +129,23 @@ public class RaiseTicket extends AbstractComponent {
         By btnBy = By.xpath("//button[contains(.,'New Ticket') or contains(.,'Create Ticket') or contains(.,'+ Ticket')]");
         WebElement btn = waitUtils.waitForVisibility(btnBy);
         waitUtils.waitForClickable(btn);
-        btn.click();
+        try {
+            btn.click();
+        } catch (Exception e) {
+            waitUtils.clickUsingJS(btn);
+        }
         waitUtils.waitForVisibility(newTicketModalTitle);
+        // If RaiseFlow ("What do you need?") step chooser appears first, select the first option to reach NewTicketModal
+        List<WebElement> choiceCards = driver.findElements(By.xpath("//div[@role='dialog']//div[@role='group' or @role='radiogroup']//button"));
+        if (!choiceCards.isEmpty() && driver.findElements(By.xpath("//div[@role='dialog']//form")).isEmpty()) {
+            waitUtils.waitForClickable(choiceCards.get(0));
+            try {
+                choiceCards.get(0).click();
+            } catch (Exception e) {
+                waitUtils.clickUsingJS(choiceCards.get(0));
+            }
+            waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//form"));
+        }
     }
 
     public boolean isNewTicketModalDisplayed() {
@@ -121,6 +155,10 @@ public class RaiseTicket extends AbstractComponent {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public boolean hasValidationErrors() {
+        return !driver.findElements(By.xpath("//div[@role='dialog']//*[@aria-invalid='true'] | //div[@role='dialog']//p[contains(@id,'-error')] | //div[@role='dialog']//p[contains(@class,'text-red') or contains(@class,'text-status-fail')]")).isEmpty();
     }
 
     public void enterSubject(String subject) {

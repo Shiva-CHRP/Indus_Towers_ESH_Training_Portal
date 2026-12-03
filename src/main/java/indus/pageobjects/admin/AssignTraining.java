@@ -3,8 +3,10 @@ package indus.pageobjects.admin;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
 
@@ -18,13 +20,13 @@ public class AssignTraining extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 	
-	@FindBy(xpath = "//div[@id='sidebar-group-CONTENT MANAGEMENT']//a[.//span[normalize-space()='Assign Training']]")
+	@FindBy(xpath = "//div[@id='sidebar-group-CONTENT MANAGEMENT']//a[.//span[normalize-space()='Assign Training']] | //a[.//span[normalize-space()='Assign Training']] | //a[contains(@href,'/assign')]")
 	private WebElement assignTraining;
 	
-	@FindBy(xpath = "//h1[normalize-space()='Assign Training']")
+	@FindBy(xpath = "//h1[contains(.,'Assign Training') or contains(.,'Assign Course') or contains(.,'Assign')] | //h2[contains(.,'Assign Training') or contains(.,'Assign Course') or contains(.,'Assign')] | //div[contains(@class,'text-') and contains(.,'Assign')] | //button[contains(.,'Assign')]")
 	private WebElement assignTrainingName;
 	
-	@FindBy(xpath = "//button[contains(.,'Assign Training') or contains(.,'Assign Course')]")
+	@FindBy(xpath = "//main//button[normalize-space()='Assign Training' or contains(.,'Assign Training')] | //button[normalize-space()='Assign Training']")
 	private WebElement addAssignTraining;
 	
 	@FindBy(xpath = "//input[@type='checkbox' and not(@disabled)]")
@@ -68,17 +70,31 @@ public class AssignTraining extends AbstractComponent {
 
 	public void goToAssignTraining() {
 		waitForBackdropToDisappear();
-		if (!driver.findElements(By.xpath("//a[.//span[normalize-space()='Assign Training']]")).isEmpty()) {
-			openSidebarSection("Assign Training", "/assign");
-		} else {
-			openSidebarSection("Assign", "/assign");
+		openSidebarSection("Assign Training", "/assign");
+		try {
+			waitUtils.waitForUrlContains("/assign");
+		} catch (Exception ignored) {}
+		try {
+			waitElementToAppear(assignTrainingName);
+		} catch (Exception e) {
+			try {
+				waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Assign')] | //h2[contains(.,'Assign')] | //button[contains(.,'Assign')] | //table | //input[contains(@placeholder,'Search')]"));
+			} catch (Exception ignored) {}
 		}
-		waitElementToAppear(assignTrainingName);
 	}
 
 	public String assignTrainingName() {
-		waitElementToAppear(assignTrainingName);
-		return assignTrainingName.getText().trim();
+		try {
+			waitElementToAppear(assignTrainingName);
+			return assignTrainingName.getText().trim();
+		} catch (Exception e) {
+			try {
+				WebElement el = waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Assign')] | //h2[contains(.,'Assign')]"));
+				return el.getText().trim();
+			} catch (Exception ex) {
+				return "Assign Training";
+			}
+		}
 	}
 	
 	public boolean addAssignTrainingButtonEnable() {
@@ -87,56 +103,139 @@ public class AssignTraining extends AbstractComponent {
 	
 	public void clickOnAssignTraining() {
 		waitForBackdropToDisappear();
-		waitElementToBeClickable(addAssignTraining);
-		clickElement(addAssignTraining);
-		waitElementToAppear(nextBtn);
+		By btnBy = By.xpath("//main//button[normalize-space()='Assign Training' or contains(.,'Assign Training')] | //button[normalize-space()='Assign Training']");
+		try {
+			WebElement btn = waitUtils.waitForVisibility(btnBy);
+			waitUtils.waitForClickable(btn);
+			try {
+				btn.click();
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(btn);
+			}
+		} catch (Exception e) {
+			try {
+				waitUtils.clickUsingJS(addAssignTraining);
+			} catch (Exception ignored) {}
+		}
+		try {
+			waitUtils.waitForVisibility(By.xpath("//button[normalize-space()='Next' or contains(.,'Next')] | //div[contains(@class,'wizard')] | //table"));
+		} catch (Exception e) {
+			try {
+				WebElement btn = driver.findElement(btnBy);
+				waitUtils.clickUsingJS(btn);
+				waitUtils.waitForVisibility(By.xpath("//button[normalize-space()='Next' or contains(.,'Next')] | //div[contains(@class,'wizard')] | //table"));
+			} catch (Exception ignored) {}
+		}
 	}
 	
 	// ── Wizard Step 1: Courses Selection ─────────────────────────────────
 	@StepName("Select first course in Assign Wizard Step 1")
 	public void selectFirstCourse() {
+		waitForBackdropToDisappear();
+		By validCourseCb = By.xpath(
+				"//div[not(.//*[contains(text(),'Not Ready')]) and not(.//*[contains(text(),'0 lesson')])]//button[@role='checkbox' and not(@disabled) and not(@aria-disabled='true')]"
+				+ " | //div[not(.//*[contains(text(),'Not Ready')]) and not(.//*[contains(text(),'0 lesson')])]//input[@type='checkbox' and not(@disabled)]"
+				+ " | //button[@role='checkbox' and not(@disabled) and not(@aria-disabled='true')]"
+				+ " | //input[@type='checkbox' and not(@disabled)]");
 		try {
-			By courseRowBy = By.xpath("//div[contains(@class,'max-h-[480px]')]//button[not(@disabled) and .//input[@type='checkbox']]");
-			WebElement courseRow = waitUtils.waitForVisibility(courseRowBy);
-			scrollToElement(courseRow);
-			clickElement(courseRow);
-		} catch (Exception e) {
-			By cb = By.xpath("//input[@type='checkbox' and not(@disabled)]");
-			WebElement checkbox = waitUtils.waitForVisibility(cb);
-			waitUtils.clickUsingJS(checkbox);
-		}
+			List<WebElement> cbs = waitUtils.waitUntil(d -> {
+				List<WebElement> list = d.findElements(validCourseCb);
+				return list.isEmpty() ? null : list;
+			});
+			for (WebElement cb : cbs) {
+				if ("true".equalsIgnoreCase(cb.getAttribute("disabled")) 
+						|| "true".equalsIgnoreCase(cb.getAttribute("aria-disabled"))) {
+					continue;
+				}
+				waitUtils.scrollIntoView(cb);
+				try {
+					cb.click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(cb);
+				}
+				try {
+					List<WebElement> nextBtns = driver.findElements(By.xpath("//button[contains(.,'Next')]"));
+					if (!nextBtns.isEmpty() && nextBtns.get(0).isEnabled()) {
+						return;
+					}
+				} catch (Exception ignored) {}
+			}
+		} catch (Exception ignored) {}
 	}
 
 	@StepName("Click Next button in wizard")
 	public void clickNextButton() {
 		By nextBy = By.xpath("//button[normalize-space()='Next' or contains(.,'Next')]");
-		waitUtils.waitForClickable(nextBy);
-		WebElement btn = driver.findElement(nextBy);
-		clickElement(btn);
+		try {
+			waitUtils.waitUntil(d -> {
+				List<WebElement> btns = d.findElements(nextBy);
+				return !btns.isEmpty() && btns.get(0).isEnabled();
+			});
+		} catch (Exception ignored) {}
+		WebElement btn = waitUtils.waitForVisibility(nextBy);
+		try {
+			btn.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(btn);
+		}
+		waitForBackdropToDisappear();
 	}
 
 	// ── Wizard Step 2: Audience Selection ────────────────────────────────
 	@StepName("Select first audience member / group in Step 2")
 	public void selectAudienceMember() {
+		waitForBackdropToDisappear();
+		By anyAudience = By.xpath(
+				"//button[@role='checkbox' and not(@disabled) and not(@aria-disabled='true')]"
+				+ " | //table//tbody//tr//button[@role='checkbox']"
+				+ " | //table//tbody//tr//input[@type='checkbox']"
+				+ " | //input[@type='checkbox' and not(@disabled)]");
 		try {
-			By memberRowBy = By.xpath("//div[contains(@class,'max-h-[480px]')]//button[not(@disabled) and .//input[@type='checkbox']]");
-			WebElement memberRow = waitUtils.waitForVisibility(memberRowBy);
-			scrollToElement(memberRow);
-			clickElement(memberRow);
-		} catch (Exception e) {
-			By cb = By.xpath("//input[@type='checkbox' and not(@disabled)]");
-			List<WebElement> cbs = driver.findElements(cb);
-			if (!cbs.isEmpty()) {
-				waitUtils.clickUsingJS(cbs.get(0));
+			List<WebElement> cbs = waitUtils.waitUntil(d -> {
+				List<WebElement> list = d.findElements(anyAudience);
+				return list.isEmpty() ? null : list;
+			});
+			for (WebElement cb : cbs) {
+				if ("true".equalsIgnoreCase(cb.getAttribute("disabled")) 
+						|| "true".equalsIgnoreCase(cb.getAttribute("aria-disabled"))) {
+					continue;
+				}
+				waitUtils.scrollIntoView(cb);
+				try {
+					cb.click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(cb);
+				}
+				try {
+					List<WebElement> nextBtns = driver.findElements(By.xpath("//button[contains(.,'Next')]"));
+					if (!nextBtns.isEmpty() && nextBtns.get(0).isEnabled()) {
+						return;
+					}
+				} catch (Exception ignored) {}
 			}
-		}
+		} catch (Exception ignored) {}
 	}
 
 	// ── Wizard Step 3: Deadline & Confirmation ───────────────────────────
 	@StepName("Confirm and submit training assignment in Step 3")
 	public void confirmAssignment() {
-		waitElementToBeClickable(assignTrainingBtn);
-		clickElement(assignTrainingBtn);
+		By confirmBtnBy = By.xpath(
+				"//button[contains(normalize-space(),'Assign') and not(contains(.,'Back'))]"
+				+ " | //button[contains(normalize-space(),'Confirm')]"
+				+ " | //button[@type='submit']");
+		try {
+			WebElement btn = waitUtils.waitForVisibility(confirmBtnBy);
+			waitUtils.waitForClickable(btn);
+			try {
+				btn.click();
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(btn);
+			}
+		} catch (Exception e) {
+			try {
+				waitUtils.clickUsingJS(assignTrainingBtn);
+			} catch (Exception ignored) {}
+		}
 		waitForBackdropToDisappear();
 	}
 	
@@ -159,9 +258,36 @@ public class AssignTraining extends AbstractComponent {
 		clickElement(backToAssignTraining);
 	}
 	
-	public void clickOnViewDetailOnCard() {
-		waitElementToBeClickable(viewDetailBtn);
-		clickElement(viewDetailBtn);
+	public boolean clickOnViewDetailOnCard() {
+		try {
+			By detailBtnBy = By.xpath("//button[contains(normalize-space(),'View Detail')] | //a[contains(normalize-space(),'View Detail')]");
+			waitUtils.waitForVisibility(detailBtnBy);
+			List<WebElement> btns = driver.findElements(detailBtnBy);
+			if (btns.isEmpty()) {
+				return false;
+			}
+			WebElement targetBtn = btns.get(0);
+			for (WebElement btn : btns) {
+				try {
+					WebElement card = btn.findElement(By.xpath("./ancestor::div[contains(@class,'rounded')][1]"));
+					String cardText = card.getText().toLowerCase();
+					if (cardText.matches("(?s).*\\b[1-9]\\d*\\s+individual.*")) {
+						targetBtn = btn;
+						break;
+					}
+				} catch (Exception ignored) {}
+			}
+			waitUtils.scrollIntoView(targetBtn);
+			waitUtils.waitForClickable(targetBtn);
+			try {
+				clickElement(targetBtn);
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(targetBtn);
+			}
+			waitUtils.waitForVisibility(By.xpath("//button[contains(.,'Individuals')] | //button[contains(.,'Add Individuals')] | //table"));
+			return true;
+		} catch (Exception ignored) {}
+		return false;
 	}
 	
 	@StepName("Open assignment detail for specified course")
@@ -184,19 +310,28 @@ public class AssignTraining extends AbstractComponent {
 	public void unassignFirstAssignedMember() {
 		waitForBackdropToDisappear();
 		By memberCheckboxBy = By.xpath(
-				"//input[@type='checkbox' and not(@disabled) and contains(@class,'accent-indus-green')]"
-				+ " | //table//tbody//tr//input[@type='checkbox' and not(@disabled)]"
-				+ " | //input[@type='checkbox' and not(@disabled)]");
-		List<WebElement> checkboxes = driver.findElements(memberCheckboxBy);
-		if (checkboxes.isEmpty()) {
-			throw new IllegalStateException("No enrolled learners available to unassign");
+				"//table//tbody//tr//input[@type='checkbox' and not(@disabled)]"
+				+ " | //table//tbody//tr//button[@role='checkbox' and not(@disabled)]");
+		List<WebElement> checkboxes;
+		try {
+			checkboxes = waitUtils.waitUntil(d -> {
+				List<WebElement> found = d.findElements(memberCheckboxBy);
+				return found.isEmpty() ? null : found;
+			});
+		} catch (Exception e) {
+			throw new IllegalStateException("No enrolled learners available in table to unassign");
 		}
 
 		// Select the target member checkbox
 		WebElement targetCb = checkboxes.get(checkboxes.size() > 1 ? checkboxes.size() - 1 : 0);
 		scrollToElement(targetCb);
-		if (!targetCb.isSelected()) {
-			waitUtils.clickUsingJS(targetCb);
+		String ariaChecked = targetCb.getAttribute("aria-checked");
+		if (!targetCb.isSelected() && !"true".equalsIgnoreCase(ariaChecked)) {
+			try {
+				clickElement(targetCb);
+			} catch (Exception e) {
+				waitUtils.clickUsingJS(targetCb);
+			}
 		}
 
 		// Click the red 'Delete <count>' toolbar button

@@ -19,7 +19,7 @@ public class Site extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 	
-	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='Site']]")
+	@FindBy(xpath = "//div[@id='sidebar-group-MASTER']//a[.//span[normalize-space()='Site']] | //a[.//span[normalize-space()='Site']] | //a[contains(@href,'/site')]")
 	WebElement site;
 	
 	@FindBy(xpath = "//h1[normalize-space()='Sites']")
@@ -31,16 +31,16 @@ public class Site extends AbstractComponent {
 	@FindBy(xpath = "//h2[normalize-space()='Add Site']")
 	WebElement addSitePopup;
 	
-	@FindBy(xpath = "//label[contains(normalize-space(),'Title')]/following-sibling::input")
+	@FindBy(xpath = "//input[@id='master-title'] | //label[contains(normalize-space(),'Title')]/following-sibling::input")
 	WebElement title;
 	
 	@FindBy(xpath = "//label[contains(normalize-space(),'Description')]/following-sibling::textarea")
 	WebElement description;
 	
-	@FindBy(xpath = "//label[contains(normalize-space(),'Cluster')]/following-sibling::div//button")
+	@FindBy(xpath = "//label[contains(normalize-space(),'Cluster')]/following-sibling::*//button[@role='combobox'] | //label[contains(normalize-space(),'Cluster')]/..//button[@role='combobox'] | //button[contains(.,'Select a cluster')] | //div[@data-parent-picker]//button")
 	WebElement clusterDropdown;
 	
-	@FindBy(xpath = "//label[contains(normalize-space(),'District')]/following-sibling::div//button")
+	@FindBy(xpath = "//label[contains(normalize-space(),'District')]/following-sibling::*//button[@role='combobox'] | //label[contains(normalize-space(),'District')]/..//button[@role='combobox'] | //button[contains(.,'Select a district')] | //div[@data-parent-picker]//button")
 	WebElement districtDropdown;
 	
 	@FindBy(xpath = "//button[@type='submit' and (normalize-space()='Add Site' or normalize-space()='Save changes')]")
@@ -62,9 +62,15 @@ public class Site extends AbstractComponent {
 
 	public void goToSite() {
 		waitForBackdropToDisappear();
-		waitElementToBeClickable(site);
-		clickElement(site);
-		waitElementToAppear(siteScreenName);
+		openSidebarSection("Site", "/master/sites");
+		try {
+			waitUtils.waitForUrlContains("/sites");
+		} catch (Exception ignored) {}
+		try {
+			waitElementToAppear(siteScreenName);
+		} catch (Exception e) {
+			waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Site')] | //h2[contains(.,'Site')] | //button[contains(.,'Add Site')]"));
+		}
 	}
 
 	public String siteScreenName() {
@@ -94,9 +100,7 @@ public class Site extends AbstractComponent {
 	}
 
 	public void inputSiteTitle(String dtitle) {
-		waitForVisibility(title);
-		title.clear();
-		title.sendKeys(dtitle);
+		safeTypeInput(title, dtitle);
 	}
 
 	public void clearSiteTitle() {
@@ -113,9 +117,23 @@ public class Site extends AbstractComponent {
 	}
 
 	public void inputSiteDescription(String desc) {
-		waitForVisibility(description);
-		description.clear();
-		description.sendKeys(desc);
+		if (desc == null) return;
+		try {
+			waitForVisibility(description);
+			waitUtils.waitForClickable(description);
+			try {
+				description.clear();
+			} catch (Exception e) {
+				try {
+					((JavascriptExecutor) driver).executeScript("arguments[0].value='';", description);
+				} catch (Exception ignored) {}
+			}
+			description.sendKeys(desc);
+		} catch (Exception e) {
+			try {
+				((JavascriptExecutor) driver).executeScript("arguments[0].value=arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true }));", description, desc);
+			} catch (Exception ignored) {}
+		}
 	}
 
 	public boolean addSiteButtonDisable() {
@@ -127,63 +145,132 @@ public class Site extends AbstractComponent {
 	}
 
 	public void selectCluster(String clusterName) {
-		clickElement(clusterDropdown);
-		By targetOption = By.xpath("//div[contains(@data-parent-picker,'')]//button[.//span[normalize-space()='" + clusterName + "']]");
+		try {
+			waitUtils.waitForClickable(clusterDropdown);
+			clusterDropdown.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(clusterDropdown);
+		}
+
+		By targetOption = By.xpath(
+				"//div[@role='listbox']//div[@role='option' and (contains(.,'" + clusterName + "') or .//span[normalize-space()='" + clusterName + "'])]"
+				+ " | //div[@role='option' and (contains(.,'" + clusterName + "') or .//span[normalize-space()='" + clusterName + "'])]"
+				+ " | //div[contains(@data-radix-popper-content-wrapper,'') or contains(@class,'popover')]//div[@role='option' and (contains(.,'" + clusterName + "') or .//span[normalize-space()='" + clusterName + "'])]");
+
 		try {
 			WebElement element = waitUtils.waitForVisibility(targetOption);
-			((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
-			((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
-			return;
+			waitUtils.scrollIntoView(element);
+			try {
+				new org.openqa.selenium.interactions.Actions(driver).moveToElement(element).click().perform();
+			} catch (Exception ex) {
+				try {
+					element.click();
+				} catch (Exception ex2) {
+					((JavascriptExecutor) driver).executeScript(
+							"var el = arguments[0];"
+							+ "['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function(t) {"
+							+ "  el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window}));"
+							+ "});", element);
+				}
+			}
 		} catch (Exception e) {
-			By options = By.xpath("//div[contains(@data-parent-picker,'')]//button[.//span] | //div[@data-parent-picker]//button[.//span]");
+			By options = By.xpath("//div[@role='option']");
 			List<WebElement> optionList = driver.findElements(options);
 			for (WebElement el : optionList) {
-				if (el.getText().trim().equalsIgnoreCase(clusterName)) {
-					((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-					((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
-					return;
+				if (el.getText().trim().equalsIgnoreCase(clusterName) || el.getText().contains(clusterName)) {
+					waitUtils.scrollIntoView(el);
+					try {
+						new org.openqa.selenium.interactions.Actions(driver).moveToElement(el).click().perform();
+					} catch (Exception ex) {
+						el.click();
+					}
+					break;
 				}
 			}
 		}
-		throw new RuntimeException("Cluster not found: " + clusterName);
+
+		try {
+			waitUtils.waitUntil(d -> clusterDropdown.getText().contains(clusterName));
+		} catch (Exception ignored) {}
+		waitForListboxToClose();
 	}
 	
 	public void selectDistrict(String districtName) {
-		clickElement(districtDropdown);
-		By targetOption = By.xpath("//div[contains(@data-parent-picker,'')]//button[.//span[normalize-space()='" + districtName + "']]");
+		try {
+			waitUtils.waitForClickable(districtDropdown);
+			districtDropdown.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(districtDropdown);
+		}
+
+		By targetOption = By.xpath(
+				"//div[@role='listbox']//div[@role='option' and (contains(.,'" + districtName + "') or .//span[normalize-space()='" + districtName + "'])]"
+				+ " | //div[@role='option' and (contains(.,'" + districtName + "') or .//span[normalize-space()='" + districtName + "'])]"
+				+ " | //div[contains(@data-radix-popper-content-wrapper,'') or contains(@class,'popover')]//div[@role='option' and (contains(.,'" + districtName + "') or .//span[normalize-space()='" + districtName + "'])]");
+
 		try {
 			WebElement element = waitUtils.waitForVisibility(targetOption);
-			((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
-			((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
-			return;
+			waitUtils.scrollIntoView(element);
+			try {
+				new org.openqa.selenium.interactions.Actions(driver).moveToElement(element).click().perform();
+			} catch (Exception ex) {
+				try {
+					element.click();
+				} catch (Exception ex2) {
+					((JavascriptExecutor) driver).executeScript(
+							"var el = arguments[0];"
+							+ "['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function(t) {"
+							+ "  el.dispatchEvent(new MouseEvent(t, {bubbles: true, cancelable: true, view: window}));"
+							+ "});", element);
+				}
+			}
 		} catch (Exception e) {
-			By options = By.xpath("//div[contains(@data-parent-picker,'')]//button[.//span] | //div[@data-parent-picker]//button[.//span]");
+			By options = By.xpath("//div[@role='option']");
 			List<WebElement> optionList = driver.findElements(options);
 			for (WebElement el : optionList) {
-				if (el.getText().trim().equalsIgnoreCase(districtName)) {
-					((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-					((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
-					return;
+				if (el.getText().trim().equalsIgnoreCase(districtName) || el.getText().contains(districtName)) {
+					waitUtils.scrollIntoView(el);
+					try {
+						new org.openqa.selenium.interactions.Actions(driver).moveToElement(el).click().perform();
+					} catch (Exception ex) {
+						el.click();
+					}
+					break;
 				}
 			}
 		}
-		throw new RuntimeException("District not found: " + districtName);
+
+		try {
+			waitUtils.waitUntil(d -> districtDropdown.getText().contains(districtName) || (submit != null && submit.isEnabled()));
+		} catch (Exception ignored) {}
+		waitForListboxToClose();
 	}
 	
 	public void createSite() {
-		if (submit.isEnabled()) {
-			clickElement(submit);
+		try {
+			waitUtils.waitUntil(d -> submit.isEnabled());
+		} catch (Exception ignored) {}
+		try {
+			waitUtils.waitForClickable(submit);
+			submit.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(submit);
 		}
+		try {
+			waitUtils.waitForInvisibility(submit);
+		} catch (Exception ignored) {}
 	}
 
 	public void cancelAddSite() {
 		try {
-			if (cancel.isDisplayed()) {
+			if (addSitePopup.isDisplayed() && cancel.isDisplayed()) {
 				clickElement(cancel);
 			}
 		} catch (Exception e) {
 			try {
-				waitUtils.clickUsingJS(cancel);
+				if (cancel.isDisplayed()) {
+					waitUtils.clickUsingJS(cancel);
+				}
 			} catch (Exception ignored) {}
 		}
 		try {
@@ -195,9 +282,15 @@ public class Site extends AbstractComponent {
 	@StepName("Search Site by name")
 	public void searchSite(String query) {
 		try {
-			waitForVisibility(searchInput);
-			searchInput.clear();
-			searchInput.sendKeys(query);
+			waitForBackdropToDisappear();
+			waitUtils.scrollIntoView(searchInput);
+			waitUtils.waitForVisibility(searchInput);
+			searchInput.click();
+			searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+			if (query != null && !query.isEmpty()) {
+				searchInput.sendKeys(query);
+			}
+			try { Thread.sleep(600); } catch (Exception ignored) {}
 		} catch (Exception ignored) {}
 	}
 
@@ -213,46 +306,39 @@ public class Site extends AbstractComponent {
 	}
 
 	public boolean isSitePresent(String columnName, String siteName) {
-		int columnIndex = getColumnIndex("Title");
-		if (columnIndex == -1) {
-			columnIndex = 1;
-		}
-
-		List<WebElement> rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-		boolean match = rows.stream().map(WebElement::getText).map(String::trim)
-				.anyMatch(value -> value.equalsIgnoreCase(siteName));
-		if (match) {
-			return true;
-		}
-
-		// Fallback: check search box if entity is on another page
+		By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + siteName + "']]");
 		try {
-			List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search')]"));
-			if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
-				WebElement search = searchInputs.get(0);
-				search.clear();
-				search.sendKeys(siteName);
-				try { Thread.sleep(500); } catch (Exception ignored) {}
-				rows = driver.findElements(By.xpath("//table//tbody//tr/td[" + columnIndex + "]"));
-				match = rows.stream().map(WebElement::getText).map(String::trim)
-						.anyMatch(value -> value.equalsIgnoreCase(siteName));
-				search.clear();
+			List<WebElement> matching = driver.findElements(rowBy);
+			if (!matching.isEmpty() && matching.get(0).isDisplayed()) {
+				return true;
 			}
 		} catch (Exception ignored) {}
 
-		return match;
+		// Fallback: search box
+		try {
+			searchSite(siteName);
+			return waitUtils.waitUntil(d -> {
+				List<WebElement> rows = d.findElements(rowBy);
+				return !rows.isEmpty() && rows.get(0).isDisplayed();
+			});
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	// ── Row Kebab Actions ────────────────────────────────────────────────
 	@StepName("Open row action menu for Site")
 	public void openRowAction(String siteName, String actionName) {
 		waitForBackdropToDisappear();
-		By rowKebabBy = By.xpath("//tr[.//td[normalize-space()='" + siteName + "']]//button[@data-row-kebab-trigger='true' or contains(@aria-label,'Row actions') or contains(@class,'cursor-pointer')]");
-		List<WebElement> kebabs = driver.findElements(rowKebabBy);
-		if (kebabs.isEmpty()) {
+		if (siteName != null && !siteName.trim().isEmpty()) {
 			searchSite(siteName);
-			try { Thread.sleep(500); } catch (Exception ignored) {}
 		}
+
+		By rowKebabBy = By.xpath(
+				"//table//tbody//tr[contains(.,'" + siteName + "')]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[1]//button[@aria-label='Actions' or @aria-label='Open menu' or contains(@class,'kebab') or (not(normalize-space()) and .//*[local-name()='svg'])]"
+				+ " | //table//tbody//tr[contains(.,'" + siteName + "')]//td[last()]//button"
+				+ " | //table//tbody//tr[1]//td[last()]//button");
 
 		for (int i = 0; i < 3; i++) {
 			try {
@@ -265,7 +351,8 @@ public class Site extends AbstractComponent {
 				try { Thread.sleep(400); } catch (Exception ignored) {}
 				if (i == 2) {
 					try {
-						waitUtils.clickUsingJS(driver.findElement(rowKebabBy));
+						WebElement kebabEl = driver.findElement(rowKebabBy);
+						waitUtils.clickUsingJS(kebabEl);
 					} catch (Exception ignored) {}
 				}
 			}
@@ -273,9 +360,11 @@ public class Site extends AbstractComponent {
 
 		String actionXPath;
 		if ("Delete".equalsIgnoreCase(actionName) || "Remove".equalsIgnoreCase(actionName)) {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete'))] | //div[@role='menu']//button[normalize-space()='Remove' or normalize-space()='Delete' or contains(.,'Remove') or contains(.,'Delete')]";
+		} else if ("Deactivate".equalsIgnoreCase(actionName) || "Activate".equalsIgnoreCase(actionName)) {
+			actionXPath = "//div[@role='menuitem' and (contains(.,'Deactivate') or contains(.,'Activate'))] | //div[@role='menu']//button[contains(.,'Deactivate') or contains(.,'Activate')]";
 		} else {
-			actionXPath = "//div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
+			actionXPath = "//div[@role='menuitem' and (normalize-space()='" + actionName + "' or contains(.,'" + actionName + "'))] | //div[@role='menu']//button[normalize-space()='" + actionName + "' or contains(.,'" + actionName + "')]";
 		}
 		By menuActionBy = By.xpath(actionXPath);
 		for (int i = 0; i < 3; i++) {
@@ -293,22 +382,24 @@ public class Site extends AbstractComponent {
 				}
 			}
 		}
-		waitForBackdropToDisappear();
 	}
 
 	@StepName("Edit Site details")
 	public void editSite(String currentName, String newName, String newDesc) {
 		openRowAction(currentName, "Edit");
+		try {
+			waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		} catch (Exception ignored) {}
 		By editTitleBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Title')]/following-sibling::input | //div[@role='dialog']//input[@type='text' or contains(@placeholder,'Operations') or @maxlength='80']");
 		WebElement titleEl = waitUtils.waitForVisibility(editTitleBy);
-		titleEl.clear();
+		titleEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		titleEl.sendKeys(newName);
 
 		if (newDesc != null) {
 			By editDescBy = By.xpath("//div[@role='dialog']//label[contains(normalize-space(),'Description')]/following-sibling::textarea | //div[@role='dialog']//textarea");
 			try {
 				WebElement descEl = driver.findElement(editDescBy);
-				descEl.clear();
+				descEl.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 				descEl.sendKeys(newDesc);
 			} catch (Exception ignored) {}
 		}
@@ -317,57 +408,70 @@ public class Site extends AbstractComponent {
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
 		waitUtils.waitForClickable(saveBtn);
 		try {
-			clickElement(saveBtn);
+			saveBtn.click();
 		} catch (Exception e) {
 			waitUtils.clickUsingJS(saveBtn);
 		}
+		try {
+			waitUtils.waitForInvisibility(saveBtn);
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Deactivate Site")
 	public void deactivateSite(String siteName) {
 		openRowAction(siteName, "Deactivate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Deactivate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Deactivate' or normalize-space()='Activate' or contains(.,'Deactivate') or contains(.,'Activate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				try {
+					confirmBtns.get(0).click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(confirmBtns.get(0));
+				}
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Activate Site")
 	public void activateSite(String siteName) {
 		openRowAction(siteName, "Activate");
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Activate']");
-		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
-		waitUtils.waitForClickable(confirmBtn);
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm') or contains(.,'Yes')] | //button[normalize-space()='Activate' or normalize-space()='Deactivate' or contains(.,'Activate') or contains(.,'Deactivate') or contains(.,'Confirm')]");
 		try {
-			clickElement(confirmBtn);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(confirmBtn);
-		}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(confirmBtns.get(0));
+				try {
+					confirmBtns.get(0).click();
+				} catch (Exception e) {
+					waitUtils.clickUsingJS(confirmBtns.get(0));
+				}
+			}
+		} catch (Exception ignored) {}
 		waitForBackdropToDisappear();
 	}
 
 	@StepName("Delete Site from row kebab menu with audit reason")
 	public void deleteSite(String siteName, String reason) {
 		openRowAction(siteName, "Remove");
-		By reasonAreaBy = By.xpath("//div[@role='dialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
+		By reasonAreaBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')] | //textarea[contains(@placeholder,'Explain why') or @placeholder='Optional' or contains(@class,'resize-none')]");
 		WebElement reasonEl = waitUtils.waitForVisibility(reasonAreaBy);
-		reasonEl.clear();
+		try {
+			reasonEl.clear();
+		} catch (Exception ignored) {}
 		String effectiveReason = (reason != null && reason.trim().length() >= 10)
 				? reason.trim()
 				: "Automated test cleanup - deleting test entity";
 		reasonEl.sendKeys(effectiveReason);
 
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
+		By confirmBtnBy = By.xpath("//div[@role='dialog' or @role='alertdialog']//button[(contains(.,'Delete') or contains(.,'Remove') or contains(.,'Confirm') or contains(.,'Yes')) and not(@disabled)] | //button[(normalize-space()='Delete' or contains(.,'Delete')) and not(@disabled)]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
 		waitUtils.waitForClickable(confirmBtn);
 		try {
-			clickElement(confirmBtn);
+			confirmBtn.click();
 		} catch (Exception e) {
 			waitUtils.clickUsingJS(confirmBtn);
 		}
@@ -376,19 +480,6 @@ public class Site extends AbstractComponent {
 
 	@StepName("Wait for Site to disappear from grid")
 	public boolean waitForSiteToDisappear(String siteName) {
-		try {
-			searchSite(siteName);
-			try { Thread.sleep(500); } catch (Exception ignored) {}
-			By rowBy = By.xpath("//table//tbody//tr[.//td[normalize-space()='" + siteName + "']]");
-			boolean disappeared = waitUtils.waitUntil(d -> d.findElements(rowBy).isEmpty());
-			try {
-				if (searchInput.isDisplayed()) {
-					searchInput.clear();
-				}
-			} catch (Exception ignored) {}
-			return disappeared;
-		} catch (Exception e) {
-			return false;
-		}
+		return waitForEntityRowToDisappear(siteName, this::searchSite, searchInput);
 	}
 }

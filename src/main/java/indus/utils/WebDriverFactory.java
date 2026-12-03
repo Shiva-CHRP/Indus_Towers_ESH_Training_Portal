@@ -79,7 +79,14 @@ public class WebDriverFactory {
 		Map<String, Object> prefs = new HashMap<>();
 		// 1 = Allow browser notifications automatically (suppresses native Show notifications prompt)
 		prefs.put("profile.default_content_setting_values.notifications", 1);
+		// Suppress Chrome Password Manager / Leak Detection bubbles that can steal WebContents focus on form submit
+		prefs.put("credentials_enable_service", false);
+		prefs.put("profile.password_manager_enabled", false);
+		prefs.put("profile.password_manager_leak_detection", false);
 		options.setExperimentalOption("prefs", prefs);
+		options.addArguments(
+				"--disable-save-password-bubble",
+				"--disable-features=PasswordLeakDetection,PasswordManagerOnboarding,AutofillServerCommunication");
 		String chromeBinary = firstNonBlank(System.getProperty("chrome.binary"), ConfigReader.get("chrome.binary"));
 		if (chromeBinary != null && new File(chromeBinary).isFile()) {
 			options.setBinary(chromeBinary);
@@ -122,7 +129,13 @@ public class WebDriverFactory {
 		EdgeOptions options = new EdgeOptions();
 		Map<String, Object> prefs = new HashMap<>();
 		prefs.put("profile.default_content_setting_values.notifications", 1);
+		prefs.put("credentials_enable_service", false);
+		prefs.put("profile.password_manager_enabled", false);
+		prefs.put("profile.password_manager_leak_detection", false);
 		options.setExperimentalOption("prefs", prefs);
+		options.addArguments(
+				"--disable-save-password-bubble",
+				"--disable-features=PasswordLeakDetection,PasswordManagerOnboarding,AutofillServerCommunication");
 		if (proxyAddress != null) {
 			Proxy proxy = new Proxy();
 			proxy.setHttpProxy(proxyAddress);

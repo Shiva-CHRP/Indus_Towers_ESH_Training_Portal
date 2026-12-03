@@ -26,11 +26,40 @@ public class WaitUtils {
 		return wait.until(isTrue);
 	}
 
+	/**
+	 * Queries matching elements immediately without incurring ChromeDriver's global
+	 * implicit wait penalty when no element is present.
+	 */
+	public List<WebElement> findElementsImmediate(By locator) {
+		Duration previousImplicit = Duration.ofSeconds(2);
+		try {
+			previousImplicit = driver.manage().timeouts().getImplicitWaitTimeout();
+			driver.manage().timeouts().implicitlyWait(Duration.ZERO);
+			return driver.findElements(locator);
+		} finally {
+			try {
+				driver.manage().timeouts().implicitlyWait(previousImplicit);
+			} catch (Exception ignored) {}
+		}
+	}
+
 	// BACKDROP DISAPPEARANCE
 	public void waitForBackdropToDisappear() {
 		try {
+			if (!findElementsImmediate(By.xpath("//div[(@role='dialog' or @role='alertdialog') and not(contains(@class,'hidden'))]")).isEmpty()) {
+				return;
+			}
 			By backdrop = By.xpath("//div[contains(@class,'bg-black/60') or contains(@class,'backdropFadeIn')]");
-			wait.until(ExpectedConditions.invisibilityOfElementLocated(backdrop));
+			if (findElementsImmediate(backdrop).isEmpty()) {
+				return;
+			}
+			wait.until(d -> findElementsImmediate(backdrop).stream().noneMatch(el -> {
+				try {
+					return el.isDisplayed();
+				} catch (Exception e) {
+					return false;
+				}
+			}));
 		} catch (Exception ignored) {
 		}
 	}
@@ -100,7 +129,16 @@ public class WaitUtils {
 	}
 
 	public boolean waitForInvisibility(By locator) {
-		return wait.until(ExpectedConditions.invisibilityOfElementLocated(locator));
+		if (findElementsImmediate(locator).isEmpty()) {
+			return true;
+		}
+		return wait.until(d -> findElementsImmediate(locator).stream().noneMatch(el -> {
+			try {
+				return el.isDisplayed();
+			} catch (Exception e) {
+				return false;
+			}
+		}));
 	}
 
 	// ATTRIBUTE

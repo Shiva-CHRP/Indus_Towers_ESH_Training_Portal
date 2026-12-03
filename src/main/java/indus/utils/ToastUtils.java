@@ -20,12 +20,11 @@ public class ToastUtils {
 			"//div[@aria-live='polite']/div | " +
 			"//div[@aria-live='polite']//p | " +
 			"//div[contains(@class,'fixed bottom-4')]//div[contains(@class,'shadow-lg')] | " +
-			"//div[@role='alert'] | " +
-			"//*[@role='status']");
+			"//div[@role='alert']");
 
 	public ToastUtils(WebDriver driver) {
 		this.driver = driver;
-		this.wait = new WebDriverWait(driver, Duration.ofSeconds(8));
+		this.wait = new WebDriverWait(driver, Duration.ofSeconds(12));
 	}
 
 	public ToastResponse captureToast() {
@@ -46,13 +45,24 @@ public class ToastUtils {
 				message = sb.toString();
 			}
 
+			String classes = "";
+			try {
+				String cls = el.getAttribute("class");
+				if (cls != null) classes = cls.toLowerCase();
+			} catch (Exception ignored) {}
+
 			String type;
 			String lower = message.toLowerCase();
-			if (lower.contains("added") || lower.contains("success") || lower.contains("created")
+			if (classes.contains("bg-green") || classes.contains("text-green")
+					|| lower.contains("added") || lower.contains("success") || lower.contains("created")
 					|| lower.contains("updated") || lower.contains("assigned") || lower.contains("activated")
-					|| lower.contains("removed") || lower.contains("saved") || lower.contains("sent")) {
+					|| lower.contains("deactivated") || lower.contains("reactivated") || lower.contains("deleted")
+					|| lower.contains("is now active") || lower.contains("is now inactive") || lower.contains("restored")
+					|| lower.contains("removed") || lower.contains("saved") || lower.contains("sent")
+					|| lower.contains("exported")) {
 				type = "SUCCESS";
-			} else if (lower.contains("error") || lower.contains("failed") || lower.contains("already exists")
+			} else if (classes.contains("bg-red") || classes.contains("text-red")
+					|| lower.contains("error") || lower.contains("failed") || lower.contains("already exists")
 					|| lower.contains("could not") || lower.contains("invalid") || lower.contains("not supported")
 					|| lower.contains("required") || lower.contains("cannot")) {
 				type = "ERROR";
@@ -66,9 +76,25 @@ public class ToastUtils {
 	}
 
 	public void waitForToastToDisappear() {
+		Duration previousImplicit = Duration.ofSeconds(2);
 		try {
-			wait.until(ExpectedConditions.invisibilityOfElementLocated(toastLocator));
+			previousImplicit = driver.manage().timeouts().getImplicitWaitTimeout();
+			driver.manage().timeouts().implicitlyWait(Duration.ZERO);
+			if (driver.findElements(toastLocator).isEmpty()) {
+				return;
+			}
+			wait.until(d -> d.findElements(toastLocator).stream().noneMatch(el -> {
+				try {
+					return el.isDisplayed();
+				} catch (Exception e) {
+					return false;
+				}
+			}));
 		} catch (Exception ignored) {
+		} finally {
+			try {
+				driver.manage().timeouts().implicitlyWait(previousImplicit);
+			} catch (Exception ignored) {}
 		}
 	}
 

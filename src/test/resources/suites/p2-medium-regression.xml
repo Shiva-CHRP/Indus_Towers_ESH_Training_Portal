@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Indus Towers - P2 MEDIUM REGRESSION Suite" verbose="1">
+    <listeners>
+        <listener class-name="indus.listener.Listener" />
+    </listeners>
+    <test thread-count="1" name="P2 Medium Operational and Boundary Tests">
+        <groups>
+            <run>
+                <include name="P2" />
+            </run>
+        </groups>
+        <classes>
+            <class name="indus.tests.DataExportVerificationTest" />
+            <class name="indus.tests.AdvancedUserFilteringTest" />
+            <class name="indus.tests.EventLifecycleTest" />
+            <class name="indus.tests.FieldBoundaryTest" />
+        </classes>
+    </test>
+</suite>

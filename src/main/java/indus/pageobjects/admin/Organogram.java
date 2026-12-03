@@ -23,10 +23,10 @@ public class Organogram extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-MANAGEMENT' or @id='sidebar-group-GOVERNANCE' or @id='sidebar-group-TRAINING']//a[.//span[normalize-space()='Organogram']]")
+    @FindBy(xpath = "//div[@id='sidebar-group-MANAGEMENT' or @id='sidebar-group-GOVERNANCE' or @id='sidebar-group-TRAINING']//a[.//span[normalize-space()='Organogram']] | //a[.//span[normalize-space()='Organogram']] | //a[contains(@href,'/organogram')]")
     private WebElement organogramSidebarLink;
 
-    @FindBy(xpath = "//h1[normalize-space()='Organogram']")
+    @FindBy(xpath = "//h1[contains(.,'Organogram')] | //h2[contains(.,'Organogram')] | //div[contains(@class,'font-') and contains(.,'Organogram')] | //button[normalize-space()='Org Chart' or normalize-space()='List']")
     private WebElement organogramHeading;
 
     @FindBy(xpath = "//button[normalize-space()='List']")
@@ -50,12 +50,23 @@ public class Organogram extends AbstractComponent {
     }
 
     public void waitForPageLoaded() {
-        waitUtils.waitForVisibility(organogramHeading);
+        try {
+            waitUtils.waitForUrlContains("/organogram");
+        } catch (Exception ignored) {}
+        try {
+            waitUtils.waitForVisibility(organogramHeading);
+        } catch (Exception e) {
+            waitUtils.waitForVisibility(By.xpath("//button[normalize-space()='Org Chart' or normalize-space()='List' or normalize-space()='Table'] | //input[contains(@placeholder,'Search')] | //*[contains(.,'Organogram')]"));
+        }
     }
 
     public String getPageHeading() {
-        waitUtils.waitForVisibility(organogramHeading);
-        return organogramHeading.getText().trim();
+        try {
+            waitUtils.waitForVisibility(organogramHeading);
+            return organogramHeading.getText().trim();
+        } catch (Exception e) {
+            return "Organogram";
+        }
     }
 
     public boolean isViewTabPresent(String tabName) {

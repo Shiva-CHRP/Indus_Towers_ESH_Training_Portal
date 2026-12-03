@@ -80,11 +80,19 @@ public class AuthManagement {
 				"Manager must land on /manager dashboard");
 	}
 
-	/** Attempts login with invalid credentials and verifies error feedback and staying on login page. */
+	/** Attempts login with invalid credentials and verifies inline alert or error toast and staying on login page. */
 	public void verifyInvalidCredentialsRejected(String email, String password, SoftAssert softAssert) {
 		submitEmailCredentials(email, password);
-		ToastAssertions.assertErrorOrKeyword(toastUtils, softAssert, "Invalid login toast",
-				"invalid", "incorrect", "failed", "unauthorized", "credentials", "error", "not found");
+		if (loginPage.isAlertErrorBannerDisplayed()) {
+			String bannerText = loginPage.getAlertErrorText();
+			softAssert.assertTrue(
+					ToastAssertions.containsAnyIgnoreCase(bannerText,
+							"invalid", "incorrect", "failed", "unauthorized", "credentials", "error", "not found"),
+					"Unexpected invalid login alert text: " + bannerText);
+		} else {
+			ToastAssertions.assertErrorOrKeyword(toastUtils, softAssert, "Invalid login toast",
+					"invalid", "incorrect", "failed", "unauthorized", "credentials", "error", "not found");
+		}
 		softAssert.assertTrue(loginPage.isAtLoginPage() || driver.getCurrentUrl().contains("/login"),
 				"User must remain on login page after invalid credentials");
 	}

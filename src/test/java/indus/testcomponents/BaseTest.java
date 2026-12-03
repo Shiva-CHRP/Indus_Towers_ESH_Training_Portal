@@ -225,7 +225,7 @@ public class BaseTest {
 		usersManagement = new UsersManagement(users, toastUtils, waitUtils);
 		groupManagement = new GroupManagement(driver, group, toastUtils);
 		questionBankManagement = new QuestionBankManagement(questionBank, toastUtils);
-		assessmentManagement = new AssessmentManagement(assessments);
+		assessmentManagement = new AssessmentManagement(driver, assessments, toastUtils);
 		courseManagement = new CourseManagement(courses, recoveryCenter, toastUtils);
 		assignTrainingManagement = new AssignTrainingManagement(assignTraining, toastUtils);
 		eventsManagement = new EventsManagement(events, toastUtils);

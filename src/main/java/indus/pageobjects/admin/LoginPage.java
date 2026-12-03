@@ -58,7 +58,7 @@ public class LoginPage extends AbstractComponent {
 	private WebElement forceLogoutButton;
 
 	// ── Validation Errors & Alerts ───────────────────────────────────────
-	@FindBy(xpath = "//p[contains(@class,'text-status-fail') or contains(@class,'bg-red-50')]")
+	@FindBy(xpath = "//form//*[(self::p or self::div or self::span) and (contains(@class,'text-status-fail') or contains(@class,'bg-red-50') or contains(@class,'text-red') or contains(@class,'text-destructive') or contains(@class,'border-red') or @role='alert') and normalize-space()!='']")
 	private WebElement alertErrorBanner;
 
 	@FindBy(xpath = "//form//p[contains(@class,'text-status-fail') or contains(@class,'text-red')]")
@@ -206,7 +206,7 @@ public class LoginPage extends AbstractComponent {
 		try {
 			By modalBy = By.xpath("//*[contains(normalize-space(),'Active Session Limit Reached')] | //button[contains(.,'Force Logout')]");
 			By otpBy = By.xpath("//input[@inputmode='numeric']");
-			By errorBannerBy = By.xpath("//p[contains(@class,'text-status-fail') or contains(@class,'bg-red-50')]");
+			By errorBannerBy = By.xpath("//form//*[(self::p or self::div or self::span) and (contains(@class,'text-status-fail') or contains(@class,'bg-red-50') or contains(@class,'text-red') or contains(@class,'text-destructive') or contains(@class,'border-red') or @role='alert') and normalize-space()!='']");
 			By forceLogoutBy = By.xpath("//button[contains(.,'Force Logout')]");
 
 			waitUtils.waitUntil(d -> {

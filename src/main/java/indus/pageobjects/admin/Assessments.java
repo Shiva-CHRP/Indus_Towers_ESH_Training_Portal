@@ -3,6 +3,8 @@ package indus.pageobjects.admin;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
@@ -27,7 +29,7 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Create Assessment')]")
 	private WebElement assessmentCreate;
 	
-	@FindBy(xpath = "//h1[normalize-space()='Create Assessment' or contains(.,'Assessment')]")
+	@FindBy(xpath = "//h1[contains(normalize-space(),'Create Assessment')] | //h2[contains(normalize-space(),'Create Assessment')]")
 	private WebElement createAssessmentName;
 
 	@FindBy(xpath = "//input[contains(@placeholder,'Fire Safety') or contains(@placeholder,'Assessment') or contains(@placeholder,'Safety Test')] | //label[contains(.,'ASSESSMENT NAME') or contains(.,'Assessment Name') or contains(.,'Title')]/following-sibling::input | //label[contains(.,'ASSESSMENT NAME') or contains(.,'Assessment Name') or contains(.,'Title')]/..//input")
@@ -42,7 +44,7 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//p[contains(@class,'text-status-fail') or contains(@class,'bg-red-50') or contains(.,'at least 10')]")
 	private WebElement minQuestionsValidationError;
 	
-	@FindBy(xpath = "//button[@type='submit' and (contains(.,'Create Assessment') or contains(.,'Save') or contains(.,'Create'))] | //button[contains(.,'Create Assessment') and not(@id='create-btn')]")
+	@FindBy(xpath = "//h1[contains(normalize-space(),'Create Assessment')]/following::button[@type='submit' or contains(normalize-space(),'Create') or contains(normalize-space(),'Save')]")
 	private WebElement createAssessmentBtn;
 	
 	@FindBy(xpath = "//button[normalize-space()='Cancel' or contains(.,'Cancel')] | //a[contains(.,'Back to Assessments')] | //button[contains(.,'Back')]")
@@ -92,7 +94,7 @@ public class Assessments extends AbstractComponent {
 		waitElementToBeClickable(assessmentCreate);
 		assessmentCreate.click();
 		By errorBoundaryBy = By.xpath("//h1[contains(normalize-space(),'This page stopped working') or contains(normalize-space(),\"section couldn't load\")]");
-		By createHeadingBy = By.xpath("//h1[normalize-space()='Create Assessment' or contains(.,'Assessment')]");
+		By createHeadingBy = By.xpath("//h1[contains(normalize-space(),'Create Assessment')] | //h2[contains(normalize-space(),'Create Assessment')]");
 		waitUtils.waitUntil(d -> {
 			if (!d.findElements(errorBoundaryBy).isEmpty() && d.findElements(errorBoundaryBy).get(0).isDisplayed()) {
 				throw new AssertionError("Application Defect on " + d.getCurrentUrl()
@@ -160,20 +162,39 @@ public class Assessments extends AbstractComponent {
 		}
 	}
 
+	private static final By SCORE_INPUT_BY = By.xpath(
+			"//label[contains(translate(.,'PASSINGSCORE','passingscore'),'passing') or contains(translate(.,'SCORE','score'),'score')]/following::input[1]"
+					+ " | //input[contains(translate(@placeholder,'SCORE','score'),'score') or contains(translate(@name,'SCORE','score'),'score') or contains(translate(@id,'SCORE','score'),'score') or @type='number']");
+
+	@StepName("Check if Passing Score input is present on Create Assessment form")
+	public boolean isPassingScoreFieldPresent() {
+		return !waitUtils.findElementsImmediate(SCORE_INPUT_BY).isEmpty();
+	}
+
 	@StepName("Enter passing score percentage")
 	public void enterPassingScore(String score) {
-		By scoreInputBy = By.xpath("//label[contains(.,'Passing') or contains(.,'Score')]/following-sibling::input | //input[contains(@placeholder,'passing') or @type='number' or contains(@placeholder,'Score')]");
+		WebElement scoreInput = waitUtils.waitForVisibility(SCORE_INPUT_BY);
+		safeTypeInput(scoreInput, score);
 		try {
-			WebElement scoreInput = waitUtils.waitForVisibility(scoreInputBy);
-			scoreInput.clear();
-			scoreInput.sendKeys(score);
-		} catch (Exception ignored) {}
+			scoreInput.sendKeys(Keys.TAB);
+		} catch (Exception ignored) {
+		}
 	}
 
 	@StepName("Check if passing score validation error is displayed")
 	public boolean isPassingScoreErrorDisplayed() {
 		try {
-			By errorLocator = By.xpath("//p[contains(@class,'text-status-fail') or contains(@class,'text-red') or contains(.,'score') or contains(.,'between 0 and 100')] | //span[contains(@class,'text-destructive')]");
+			List<WebElement> inputs = waitUtils.findElementsImmediate(SCORE_INPUT_BY);
+			if (!inputs.isEmpty()) {
+				Object valid = ((JavascriptExecutor) driver)
+						.executeScript("return arguments[0].checkValidity ? arguments[0].checkValidity() : true;", inputs.get(0));
+				if (Boolean.FALSE.equals(valid)) {
+					return true;
+				}
+			}
+			By errorLocator = By.xpath(
+					"//*[self::p or self::span or self::div][contains(@class,'text-status-fail') or contains(@class,'text-red') or contains(@class,'text-destructive') or contains(@class,'bg-red-50') or @role='alert'][normalize-space()!='']"
+							+ " | //p[contains(translate(.,'BETWEEN0AND100','between0and100'),'between 0 and 100')]");
 			WebElement errorEl = waitUtils.waitForVisibility(errorLocator);
 			return errorEl != null && errorEl.isDisplayed();
 		} catch (Exception e) {
@@ -181,14 +202,35 @@ public class Assessments extends AbstractComponent {
 		}
 	}
 
+	private static final By SUBMIT_BTN_BY = By.xpath(
+			"//h1[contains(normalize-space(),'Create Assessment')]/following::button[@type='submit' or contains(normalize-space(),'Create') or contains(normalize-space(),'Save')]");
+
+	private WebElement findSubmitButton() {
+		List<WebElement> btns = waitUtils.findElementsImmediate(SUBMIT_BTN_BY);
+		if (btns.isEmpty()) {
+			throw new IllegalStateException("Submit button not found on Create Assessment page with locator: " + SUBMIT_BTN_BY);
+		}
+		return btns.get(btns.size() - 1);
+	}
+
 	@StepName("Submit Create Assessment form")
 	public void submitAssessment() {
-		waitElementToBeClickable(createAssessmentBtn);
-		createAssessmentBtn.click();
+		WebElement btn = findSubmitButton();
+		waitUtils.scrollIntoView(btn);
+		try {
+			waitElementToBeClickable(btn);
+			btn.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(btn);
+		}
 	}
-	
+
 	public boolean createAssessmentButtonDisable() {
-		return !createAssessmentBtn.isEnabled();
+		WebElement btn = findSubmitButton();
+		waitUtils.scrollIntoView(btn);
+		String disabledAttr = btn.getAttribute("disabled");
+		String ariaDisabled = btn.getAttribute("aria-disabled");
+		return !btn.isEnabled() || disabledAttr != null || "true".equalsIgnoreCase(ariaDisabled);
 	}
 	
 	public void cancelCreateAssessment() {

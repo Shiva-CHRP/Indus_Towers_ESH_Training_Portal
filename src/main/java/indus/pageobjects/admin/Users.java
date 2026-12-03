@@ -753,12 +753,11 @@ public class Users extends AbstractComponent {
 	@StepName("Open Mass Edit modal action from floating bar")
 	public void clickMassEditAction(String actionLabel) {
 		By actionBy = By.xpath("//div[contains(@class,'sticky')]//button[contains(normalize-space(),'" + actionLabel + "')]");
-		WebElement btn = waitUtils.waitForVisibility(actionBy);
-		waitUtils.waitForClickable(btn);
 		try {
-			clickElement(btn);
+			waitUtils.clickElement(actionBy);
 		} catch (Exception e) {
-			waitUtils.clickUsingJS(btn);
+			WebElement freshBtn = waitUtils.waitForVisibility(actionBy);
+			waitUtils.clickUsingJS(freshBtn);
 		}
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
 	}

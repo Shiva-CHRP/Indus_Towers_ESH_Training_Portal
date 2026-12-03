@@ -104,7 +104,7 @@ public class SuperAdminTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 13, groups = {"Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Create_Custom_Role_Positive"}, alwaysRun = true)
+	@Test(priority = 13, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Create_Custom_Role_Positive"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Role Management", description = "Clean delete of synthetic custom role created during suite")
 	public void superAdmin_Delete_Custom_Role_Cleanup() {
 		superAdminManagement.deleteCustomRoleAndVerify(createdCustomRoleName, softAssert);

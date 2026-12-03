@@ -16,7 +16,7 @@ import indus.testcomponents.BaseTest;
 @Listeners(Listener.class)
 public class AdminRbacSecurityTest extends BaseTest {
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "Security", "P0"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "Security", "P0"})
 	@TestInfo(author = "Shiva", module = "Security & RBAC", description = "Admin login verification prior to RBAC boundary testing", priority = "P0")
 	public void admin_Login_For_Rbac_Validation() {
 		authManagement.loginAsAdmin();
@@ -40,7 +40,7 @@ public class AdminRbacSecurityTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Rbac_Validation"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Rbac_Validation"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after RBAC validation tests", priority = "P0")
 	public void admin_Rbac_SignOut() {
 		authManagement.signOut();

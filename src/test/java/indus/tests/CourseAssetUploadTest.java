@@ -18,7 +18,7 @@ public class CourseAssetUploadTest extends BaseTest {
 	private static final String SCORM_ZIP_PATH = new File("src/test/resources/fixtures/sample_scorm_12.zip").getAbsolutePath();
 	private static final String DISALLOWED_SCRIPT_PATH = new File("src/test/resources/fixtures/disallowed_script.sh").getAbsolutePath();
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "CourseAssets", "P1"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "CourseAssets", "P1"})
 	@TestInfo(author = "Shiva", module = "Course Assets", description = "Admin login and landing verification for Course Asset Upload tests", priority = "P1")
 	public void admin_Login_For_Course_Asset_Upload() {
 		authManagement.loginAsAdmin();
@@ -38,7 +38,7 @@ public class CourseAssetUploadTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Course_Asset_Upload"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Course_Asset_Upload"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Course Asset Upload tests", priority = "P1")
 	public void admin_Asset_Upload_SignOut() {
 		authManagement.signOut();

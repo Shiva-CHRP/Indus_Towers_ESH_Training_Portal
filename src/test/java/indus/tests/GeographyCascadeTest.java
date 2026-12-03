@@ -19,7 +19,7 @@ public class GeographyCascadeTest extends BaseTest {
 	private static final String DIST_NAME = "PH4_CAS_DST_" + UNIQUE_SUFFIX;
 	private static final String SITE_NAME = "PH4_CAS_SIT_" + UNIQUE_SUFFIX;
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "DataIntegrity", "P0"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "DataIntegrity", "P0"})
 	@TestInfo(author = "Shiva", module = "Geography Cascade", description = "Admin login and landing verification for Geography Cascade tests", priority = "P0")
 	public void admin_Login_For_Geography_Cascade() {
 		authManagement.loginAsAdmin();
@@ -38,7 +38,7 @@ public class GeographyCascadeTest extends BaseTest {
 				"Safety bottom-up teardown");
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Geography_Cascade"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Geography_Cascade"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Geography Cascade tests", priority = "P1")
 	public void admin_SignOut() {
 		authManagement.signOut();

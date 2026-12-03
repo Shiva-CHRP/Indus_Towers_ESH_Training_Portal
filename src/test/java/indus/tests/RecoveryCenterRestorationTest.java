@@ -16,7 +16,7 @@ public class RecoveryCenterRestorationTest extends BaseTest {
 	private static final String TEST_COURSE_TITLE = "PH4_REC_CRS_" + UNIQUE_SUFFIX;
 	private static final String TEST_COURSE_CODE = "REC-" + (System.currentTimeMillis() % 10000);
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "Recovery", "P0"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "Recovery", "P0"})
 	@TestInfo(author = "Shiva", module = "Recovery Center", description = "Admin login and landing verification for Recovery Center restoration test", priority = "P0")
 	public void admin_Login_For_Recovery_Restoration() {
 		authManagement.loginAsAdmin();
@@ -29,7 +29,7 @@ public class RecoveryCenterRestorationTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Recovery_Restoration"}, alwaysRun = true)
+	@Test(priority = 3, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Recovery_Restoration"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Recovery Center restoration tests", priority = "P1")
 	public void admin_SignOut() {
 		authManagement.signOut();

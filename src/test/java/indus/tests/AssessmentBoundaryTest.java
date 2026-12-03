@@ -17,7 +17,7 @@ public class AssessmentBoundaryTest extends BaseTest {
 
 	private static final AssessmentData ASSESSMENT_SEED = TestDataUtil.getSingleAssessmentData();
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "Assessments", "P1"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "Assessments", "P1"})
 	@TestInfo(author = "Shiva", module = "Assessments", description = "Admin login and landing verification for Assessment Boundary tests", priority = "P1")
 	public void admin_Login_For_Assessment_Boundary() {
 		authManagement.loginAsAdmin();
@@ -38,7 +38,7 @@ public class AssessmentBoundaryTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Assessment Boundary tests", priority = "P1")
 	public void admin_Assessment_Boundary_SignOut() {
 		authManagement.signOut();

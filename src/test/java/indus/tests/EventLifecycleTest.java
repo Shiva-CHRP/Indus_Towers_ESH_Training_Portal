@@ -13,7 +13,7 @@ import indus.testcomponents.BaseTest;
 @Listeners(Listener.class)
 public class EventLifecycleTest extends BaseTest {
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "Events", "P2"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "Events", "P2"})
 	@TestInfo(author = "Shiva", module = "Events", description = "Admin login and landing verification for Event Lifecycle tests", priority = "P2")
 	public void admin_Login_For_Event_Lifecycle() {
 		authManagement.loginAsAdmin();
@@ -26,7 +26,7 @@ public class EventLifecycleTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Event_Lifecycle"}, alwaysRun = true)
+	@Test(priority = 3, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Event_Lifecycle"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Event Lifecycle tests", priority = "P2")
 	public void admin_Event_Lifecycle_SignOut() {
 		authManagement.signOut();

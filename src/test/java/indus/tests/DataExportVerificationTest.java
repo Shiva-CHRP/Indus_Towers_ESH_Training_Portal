@@ -13,7 +13,7 @@ import indus.testcomponents.BaseTest;
 @Listeners(Listener.class)
 public class DataExportVerificationTest extends BaseTest {
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "DataExport", "P2"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "DataExport", "P2"})
 	@TestInfo(author = "Shiva", module = "Reports", description = "Admin login and landing verification for Data Export tests", priority = "P2")
 	public void admin_Login_For_Data_Export() {
 		authManagement.loginAsAdmin();
@@ -26,7 +26,7 @@ public class DataExportVerificationTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Data_Export"}, alwaysRun = true)
+	@Test(priority = 3, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Data_Export"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Data Export tests", priority = "P2")
 	public void admin_Data_Export_SignOut() {
 		authManagement.signOut();

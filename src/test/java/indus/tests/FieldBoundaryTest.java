@@ -13,7 +13,7 @@ import indus.testcomponents.BaseTest;
 @Listeners(Listener.class)
 public class FieldBoundaryTest extends BaseTest {
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "Boundaries", "P2"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "Boundaries", "P2"})
 	@TestInfo(author = "Shiva", module = "Boundaries", description = "Admin login and landing verification for Field Boundary tests", priority = "P2")
 	public void admin_Login_For_Field_Boundary() {
 		authManagement.loginAsAdmin();
@@ -33,7 +33,7 @@ public class FieldBoundaryTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Field_Boundary"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Field_Boundary"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Field Boundary tests", priority = "P2")
 	public void admin_Field_Boundary_SignOut() {
 		authManagement.signOut();

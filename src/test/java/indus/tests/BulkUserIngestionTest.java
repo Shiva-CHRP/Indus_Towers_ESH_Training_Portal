@@ -18,7 +18,7 @@ public class BulkUserIngestionTest extends BaseTest {
 	private static final String VALID_CSV_PATH = new File("src/test/resources/fixtures/valid_users_10.csv").getAbsolutePath();
 	private static final String MISSING_HEADERS_CSV_PATH = new File("src/test/resources/fixtures/missing_headers_users.csv").getAbsolutePath();
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "BulkIngestion", "P1"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "BulkIngestion", "P1"})
 	@TestInfo(author = "Shiva", module = "Bulk User Ingestion", description = "Admin login and landing verification for Bulk User Ingestion tests", priority = "P1")
 	public void admin_Login_For_Bulk_Ingestion() {
 		authManagement.loginAsAdmin();
@@ -38,7 +38,7 @@ public class BulkUserIngestionTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Bulk_Ingestion"}, alwaysRun = true)
+	@Test(priority = 4, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Bulk_Ingestion"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after Bulk User Ingestion tests", priority = "P1")
 	public void admin_Bulk_Ingest_SignOut() {
 		authManagement.signOut();

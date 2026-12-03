@@ -13,7 +13,7 @@ import indus.testcomponents.BaseTest;
 @Listeners(Listener.class)
 public class AdvancedUserFilteringTest extends BaseTest {
 
-	@Test(priority = 1, groups = {"Smoke", "Sanity", "Regression", "UserFiltering", "P2"})
+	@Test(priority = 1, groups = {"Sanity", "Regression", "UserFiltering", "P2"})
 	@TestInfo(author = "Shiva", module = "User Management", description = "Admin login and landing verification for User Filtering tests", priority = "P2")
 	public void admin_Login_For_Advanced_Filtering() {
 		authManagement.loginAsAdmin();
@@ -26,7 +26,7 @@ public class AdvancedUserFilteringTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, groups = {"Smoke", "Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Advanced_Filtering"}, alwaysRun = true)
+	@Test(priority = 3, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_For_Advanced_Filtering"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out after User Filtering tests", priority = "P2")
 	public void admin_Filtering_SignOut() {
 		authManagement.signOut();

@@ -346,67 +346,89 @@ public class LoginPage extends AbstractComponent {
 	// ─────────────────────────────────────────────────────────────────────
 	// Sign Out (Synchronization Clean without Thread.sleep)
 	// ─────────────────────────────────────────────────────────────────────
+	private void clickFresh(By locator) {
+		try {
+			waitUtils.clickElement(locator);
+		} catch (Exception e) {
+			if (driver.getCurrentUrl().contains("/login")) {
+				return;
+			}
+			WebElement fresh = waitUtils.waitForVisibility(locator);
+			waitUtils.clickUsingJS(fresh);
+		}
+	}
+
+	private static final By ACCOUNT_PILL_BY = By.xpath(
+			"//button[@data-testid='account-pill']"
+					+ " | //header//button[@aria-label='Account menu' or contains(@aria-label,'account and role menu') or contains(@aria-label,'Account')]"
+					+ " | (//header//button)[last()]");
+
+	private static final By ACCOUNT_POPOVER_BY = By.xpath(
+			"//div[@data-testid='account-popover' or @aria-label='Account and role' or @role='menu']");
+
+	private static final By MENU_SIGN_OUT_BY = By.xpath(
+			"//div[@data-testid='account-footer']//button[contains(normalize-space(.),'Sign out')]"
+					+ " | //div[@role='menu']//*[self::button or @role='menuitem'][contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]");
+
+	private static final By MODAL_CONFIRM_SIGN_OUT_BY = By.xpath(
+			"//div[@data-testid='signout-confirm']//button[contains(normalize-space(.),'Sign out')]"
+					+ " | //div[@role='dialog' and not(@data-testid='account-popover')]//button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Confirm')]");
+
 	@StepName("Click on the Profile Icon")
 	public void clickProfile() {
+		if (!waitUtils.findElementsImmediate(ACCOUNT_POPOVER_BY).isEmpty()) {
+			return;
+		}
 		dismissAnyOpenModal();
 		waitForBackdropToDisappear();
-		By profileBy = By.xpath(
-				"//header//button[@aria-label='Account menu']"
-				+ " | //button[@aria-label='Account menu' or contains(@aria-label,'Account') or contains(@aria-label,'account') or contains(@aria-label,'User menu')]"
-				+ " | //header//button[.//span[contains(@class,'hidden md:inline-flex')] and .//div]"
-				+ " | //button[.//div and (contains(normalize-space(.),'Admin') or contains(normalize-space(.),'Manager') or contains(normalize-space(.),'System') or contains(normalize-space(.),'Super')) and .//*[local-name()='svg']]"
-				+ " | (//header//button)[last()]");
-		WebElement profileBtn = waitUtils.waitForVisibility(profileBy);
-		waitUtils.waitForClickable(profileBtn);
+		if (!waitUtils.findElementsImmediate(ACCOUNT_POPOVER_BY).isEmpty()) {
+			return;
+		}
+		clickFresh(ACCOUNT_PILL_BY);
 		try {
-			clickElement(profileBtn);
+			waitUtils.waitForVisibility(ACCOUNT_POPOVER_BY);
 		} catch (Exception e) {
-			waitUtils.clickUsingJS(profileBtn);
+			// If first click dismissed a transient focus/dropdown, retry only if still collapsed
+			List<WebElement> pills = waitUtils.findElementsImmediate(ACCOUNT_PILL_BY);
+			if (!pills.isEmpty() && !"true".equalsIgnoreCase(pills.get(0).getAttribute("aria-expanded"))) {
+				waitUtils.clickUsingJS(pills.get(0));
+				waitUtils.waitForVisibility(ACCOUNT_POPOVER_BY);
+			}
 		}
 	}
 
 	@StepName("Click Sign out Button")
 	public void clickSignOut() {
-		By menuSignOutBy = By.xpath(
-				"//div[@role='menu']//*[@role='menuitem' and (contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Sign Out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Logout'))]"
-				+ " | //*[@role='menuitem' and (contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Sign Out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Logout'))]"
-				+ " | //div[contains(@class,'shadow-xl') or contains(@class,'popover') or contains(@data-radix-popper-content-wrapper,'')]//*[self::button or self::a or @role='menuitem'][contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]"
-				+ " | //button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]");
-		if (waitUtils.findElementsImmediate(menuSignOutBy).isEmpty()) {
-			// Ensure account dropdown menu is open if first click didn't expand it
-			try {
-				clickProfile();
-			} catch (Exception ignored) {}
+		if (driver.getCurrentUrl().contains("/login")
+				|| !waitUtils.findElementsImmediate(MODAL_CONFIRM_SIGN_OUT_BY).isEmpty()) {
+			return;
 		}
-		WebElement signOutItem = waitUtils.waitForVisibility(menuSignOutBy);
-		waitUtils.waitForClickable(signOutItem);
-		try {
-			clickElement(signOutItem);
-		} catch (Exception e) {
-			waitUtils.clickUsingJS(signOutItem);
+		if (waitUtils.findElementsImmediate(ACCOUNT_POPOVER_BY).isEmpty()) {
+			clickProfile();
 		}
+		waitUtils.waitForVisibility(MENU_SIGN_OUT_BY);
+		clickFresh(MENU_SIGN_OUT_BY);
+		waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
+				|| !waitUtils.findElementsImmediate(MODAL_CONFIRM_SIGN_OUT_BY).isEmpty());
 	}
 
 	@StepName("Click Confirm Sign out Button")
 	public void clickConfirmSignOut() {
-		By modalConfirmBy = By.xpath(
-				"//div[@role='dialog']//button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out') or contains(normalize-space(.),'Confirm')]"
-				+ " | //div[contains(@class,'flex justify-end')]//button[contains(normalize-space(.),'Sign out') or contains(normalize-space(.),'Log out')]");
 		try {
 			waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
-					|| !waitUtils.findElementsImmediate(modalConfirmBy).isEmpty());
+					|| !waitUtils.findElementsImmediate(MODAL_CONFIRM_SIGN_OUT_BY).isEmpty());
 		} catch (Exception ignored) {}
 		if (driver.getCurrentUrl().contains("/login")) {
 			return;
 		}
-		List<WebElement> btns = waitUtils.findElementsImmediate(modalConfirmBy);
-		if (!btns.isEmpty()) {
-			WebElement confirmBtn = btns.get(0);
-			waitUtils.waitForClickable(confirmBtn);
+		if (!waitUtils.findElementsImmediate(MODAL_CONFIRM_SIGN_OUT_BY).isEmpty()) {
 			try {
-				clickElement(confirmBtn);
+				waitUtils.waitForClickable(MODAL_CONFIRM_SIGN_OUT_BY);
+				clickFresh(MODAL_CONFIRM_SIGN_OUT_BY);
 			} catch (Exception e) {
-				waitUtils.clickUsingJS(confirmBtn);
+				if (!driver.getCurrentUrl().contains("/login")) {
+					throw e;
+				}
 			}
 			waitForBackdropToDisappear();
 		}
@@ -417,9 +439,18 @@ public class LoginPage extends AbstractComponent {
 		if (driver.getCurrentUrl().contains("/login")) {
 			return;
 		}
-		clickProfile();
-		clickSignOut();
-		clickConfirmSignOut();
+		for (int attempt = 0; attempt < 2; attempt++) {
+			clickProfile();
+			clickSignOut();
+			clickConfirmSignOut();
+			try {
+				waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
+						|| waitUtils.findElementsImmediate(ACCOUNT_POPOVER_BY).isEmpty());
+			} catch (Exception ignored) {}
+			if (driver.getCurrentUrl().contains("/login")) {
+				break;
+			}
+		}
 		waitUtils.waitForUrlContains("/login");
 		waitElementToAppear(emailLoginTab);
 	}

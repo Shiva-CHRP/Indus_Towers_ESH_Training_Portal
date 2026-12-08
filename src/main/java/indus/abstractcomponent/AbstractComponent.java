@@ -175,21 +175,22 @@ public class AbstractComponent {
 				input.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.BACK_SPACE);
 			} catch (Exception ignored) {}
 		}
-		if (text != null && !text.isEmpty()) {
+		String target = text == null ? "" : text;
+		if (!target.isEmpty()) {
 			try {
-				input.sendKeys(text);
+				input.sendKeys(target);
 			} catch (Exception ignored) {}
-			String current = input.getAttribute("value");
-			if (!text.equals(current)) {
-				((JavascriptExecutor) driver).executeScript(
-						"var el = arguments[0], val = arguments[1];"
-						+ "var proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;"
-						+ "var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;"
-						+ "setter.call(el, val);"
-						+ "el.dispatchEvent(new Event('input', { bubbles: true }));"
-						+ "el.dispatchEvent(new Event('change', { bubbles: true }));",
-						input, text);
-			}
+		}
+		String current = input.getAttribute("value");
+		if (!target.equals(current)) {
+			((JavascriptExecutor) driver).executeScript(
+					"var el = arguments[0], val = arguments[1];"
+					+ "var proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;"
+					+ "var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;"
+					+ "setter.call(el, val);"
+					+ "el.dispatchEvent(new Event('input', { bubbles: true }));"
+					+ "el.dispatchEvent(new Event('change', { bubbles: true }));",
+					input, target);
 		}
 	}
 

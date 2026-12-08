@@ -115,14 +115,14 @@ public class Users extends AbstractComponent {
 
 	private void resetStatusDropdownToAll() {
 		try {
-			By nonDefaultStatusBy = By.xpath("//button[@role='combobox' and not(contains(.,'All statuses')) and (contains(.,'Inactive') or contains(.,'Active') or contains(.,'Status'))]");
+			By nonDefaultStatusBy = By.xpath("//button[@role='combobox' and not(contains(.,'All status')) and (@aria-label='Status' or contains(.,'Inactive') or contains(.,'Active'))]");
 			List<WebElement> dropdowns = driver.findElements(nonDefaultStatusBy);
 			if (!dropdowns.isEmpty() && dropdowns.get(0).isDisplayed()) {
 				WebElement dd = dropdowns.get(0);
 				waitUtils.waitForClickable(dd);
 				clickElement(dd);
-				By allStatusesOptBy = By.xpath("//div[@role='listbox']//*[@role='option' and contains(.,'All statuses')] | //*[@role='option' and (normalize-space()='All statuses' or contains(.,'All statuses'))]");
-				WebElement opt = waitUtils.waitForVisibility(allStatusesOptBy);
+				By allStatusOptBy = By.xpath("//div[@role='listbox']//*[@role='option' and contains(.,'All status')] | //*[@role='option' and contains(.,'All status')]");
+				WebElement opt = waitUtils.waitForVisibility(allStatusOptBy);
 				waitUtils.waitForClickable(opt);
 				try {
 					new Actions(driver).moveToElement(opt).click().perform();
@@ -131,7 +131,12 @@ public class Users extends AbstractComponent {
 				}
 				waitForListboxToClose();
 			}
-		} catch (Exception ignored) {}
+		} catch (Exception ignored) {
+			try {
+				new Actions(driver).sendKeys(Keys.ESCAPE).perform();
+				waitForListboxToClose();
+			} catch (Exception ignored2) {}
+		}
 	}
 
 	@StepName("Reset user role and status filters to All")
@@ -200,9 +205,9 @@ public class Users extends AbstractComponent {
 			}
 		} catch (Exception ignored) {}
 
-		// Fallback: Open status dropdown (e.g. "All statuses" or similar filter) and select "Inactive"
+		// Fallback: Open status dropdown (e.g. "All status" filter) and select "Inactive"
 		try {
-			By statusDropdownBy = By.xpath("//button[contains(.,'All statuses') or contains(.,'Status') or contains(.,'status') or @role='combobox']");
+			By statusDropdownBy = By.xpath("//button[@role='combobox' and (@aria-label='Status' or contains(.,'All status') or contains(.,'Active') or contains(.,'Inactive'))]");
 			List<WebElement> dropdowns = driver.findElements(statusDropdownBy);
 			if (!dropdowns.isEmpty()) {
 				WebElement dd = dropdowns.get(0);

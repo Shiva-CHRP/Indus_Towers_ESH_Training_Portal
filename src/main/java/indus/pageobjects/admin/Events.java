@@ -158,9 +158,14 @@ public class Events extends AbstractComponent {
             waitForListboxToClose();
         }
 
-        // Assign Attendees
+        // Assign Attendees — switch to People tab so an active user ID is picked
         By attendeesTriggerBy = By.xpath("//div[@role='dialog']//button[@aria-label='Attendees' or contains(.,'Select attendees')]");
         clickElement(waitUtils.waitForVisibility(attendeesTriggerBy));
+        By peopleTabBy = By.xpath("//div[@role='dialog']//button[@role='tab' and contains(normalize-space(),'People')]");
+        List<WebElement> peopleTabs = waitUtils.findElementsImmediate(peopleTabBy);
+        if (!peopleTabs.isEmpty() && peopleTabs.get(0).isDisplayed()) {
+            waitUtils.clickUsingJS(peopleTabs.get(0));
+        }
         By attendeeItemBy = By.xpath("//div[@role='dialog']//div[@role='listbox']//*[@role='option'][1]");
         waitUtils.clickUsingJS(waitUtils.waitForVisibility(attendeeItemBy));
         List<WebElement> doneBtns = waitUtils.findElementsImmediate(By.xpath("//div[@role='dialog']//button[normalize-space()='Done']"));

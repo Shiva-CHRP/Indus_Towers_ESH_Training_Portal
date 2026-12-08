@@ -208,8 +208,22 @@ public class AdminTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
+	@Test(priority = 26, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@TestInfo(author = "Shiva", module = "Auto Assignment Rules", description = "Verify Auto-Assignment Policy heading, view modes, search, and Create Policy trigger")
+	public void autoAssignmentRules_Navigation_And_Views() {
+		adminInsightsManagement.verifyAutoAssignmentRules(softAssert);
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 27, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@TestInfo(author = "Shiva", module = "Certificates", description = "Verify Certificate Templates tabs and search")
+	public void certificates_Tabs_And_Search() {
+		adminInsightsManagement.verifyCertificates(softAssert);
+		softAssert.assertAll();
+	}
+
 	// ── 7. EVENTS – CRUD ─────────────────────────────────────────────────────
-	@Test(priority = 27, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 28, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Events", description = "Complete In-Person Event Create, Edit, and Delete CRUD lifecycle")
 	public void events_Calendar_And_Create_Event_Modal() {
 		eventsManagement.runInPersonEventCrudLifecycle(EVENT_DATA, UNIQUE_SUFFIX, softAssert);
@@ -246,27 +260,41 @@ public class AdminTest extends BaseTest {
 	}
 
 	@Test(priority = 33, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
-	@TestInfo(author = "Shiva", module = "Raise Ticket", description = "Verify Raise Ticket modal fields and search")
+	@TestInfo(author = "Shiva", module = "Audit Log", description = "Verify Admin Audit Log dashboard and search")
+	public void auditLog_Screen_And_Search() {
+		adminInsightsManagement.verifyAuditLog(softAssert);
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 34, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@TestInfo(author = "Shiva", module = "Device Management", description = "Verify Admin Device Management tabs and search")
+	public void deviceManagement_Tabs_And_Search() {
+		adminInsightsManagement.verifyDeviceManagement(false, softAssert);
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 35, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@TestInfo(author = "Shiva", module = "Helpdesk", description = "Verify Helpdesk tabs, New Ticket modal fields, and search")
 	public void raiseTicket_New_Ticket_Modal_And_Validation() {
 		adminInsightsManagement.verifyRaiseTicketValidation(TICKET_DATA, softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 34, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 36, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Recovery Center", description = "Verify Recovery Center Deleted Items and Restored History tabs")
 	public void recoveryCenter_Tabs_And_Type_Filters() {
 		adminInsightsManagement.verifyRecoveryCenterNavigation(softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 35, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
+	@Test(priority = 37, groups = {"Sanity", "Regression"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"})
 	@TestInfo(author = "Shiva", module = "Profile", description = "Verify Admin Profile sections and Change Password modal")
 	public void profile_Personal_Information_And_Password_Modal() {
 		adminInsightsManagement.verifyProfileAndChangePasswordModal(softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 36, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"}, alwaysRun = true)
+	@Test(priority = 38, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"admin_Login_And_Overview_Dashboard"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out from Admin portal")
 	public void admin_SignOut() {
 		authManagement.signOut();

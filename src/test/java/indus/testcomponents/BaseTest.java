@@ -35,11 +35,15 @@ import indus.business.TowerTypeManager;
 import indus.business.UsersManagement;
 import indus.pageobjects.admin.Assessments;
 import indus.pageobjects.admin.AssignTraining;
+import indus.pageobjects.admin.AuditLog;
+import indus.pageobjects.admin.AutoAssignmentRules;
+import indus.pageobjects.admin.Certificates;
 import indus.pageobjects.admin.Circle;
 import indus.pageobjects.admin.Cluster;
 import indus.pageobjects.admin.Courses;
 import indus.pageobjects.admin.Department;
 import indus.pageobjects.admin.Designation;
+import indus.pageobjects.admin.DeviceManagement;
 import indus.pageobjects.admin.District;
 import indus.pageobjects.admin.LoginPage;
 import indus.pageobjects.admin.National;
@@ -110,6 +114,10 @@ public class BaseTest {
 	public SkillMatrix skillMatrix;
 	public Group group;
 	public Organogram organogram;
+	public DeviceManagement deviceManagement;
+	public AuditLog auditLog;
+	public AutoAssignmentRules autoAssignmentRules;
+	public Certificates certificates;
 
 	// Super Admin Page Objects
 	public AccessControlPage accessControlPage;
@@ -190,6 +198,10 @@ public class BaseTest {
 		skillMatrix = new SkillMatrix(driver);
 		group = new Group(driver);
 		organogram = new Organogram(driver);
+		deviceManagement = new DeviceManagement(driver);
+		auditLog = new AuditLog(driver);
+		autoAssignmentRules = new AutoAssignmentRules(driver);
+		certificates = new Certificates(driver);
 
 		// Super Admin
 		accessControlPage = new AccessControlPage(driver);
@@ -230,7 +242,8 @@ public class BaseTest {
 		assignTrainingManagement = new AssignTrainingManagement(assignTraining, toastUtils);
 		eventsManagement = new EventsManagement(events, toastUtils);
 		adminInsightsManagement = new AdminInsightsManagement(overview, organogram, skillMatrix, reports, feedback,
-				raiseTicket, recoveryCenter, profile, toastUtils, waitUtils);
+				raiseTicket, recoveryCenter, profile, deviceManagement, auditLog, autoAssignmentRules, certificates,
+				toastUtils, waitUtils);
 
 		superAdminManagement = new SuperAdminManagement(driver, accessControlPage, activityLogPage, newRoleModal,
 				roleEditorPage, cascadeConfirmModal, toastUtils, waitUtils);

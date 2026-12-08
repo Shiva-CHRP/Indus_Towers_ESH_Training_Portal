@@ -24,10 +24,10 @@ public class RaiseTicket extends AbstractComponent {
         PageFactory.initElements(driver, this);
     }
 
-    @FindBy(xpath = "//div[@id='sidebar-group-TOOLS & SUPPORT']//a[.//span[normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[.//span[normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[contains(@href,'/support') or contains(@href,'/raise-ticket')]")
+    @FindBy(xpath = "//div[@id='sidebar-group-TOOLS & SUPPORT']//a[.//span[normalize-space()='Helpdesk' or normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[.//span[normalize-space()='Helpdesk' or normalize-space()='Support' or normalize-space()='Raise Ticket']] | //a[contains(@href,'/support') or contains(@href,'/raise-ticket')]")
     private WebElement raiseTicketSidebarLink;
 
-    @FindBy(xpath = "//h1[contains(.,'Support') or contains(.,'Raise Ticket') or contains(.,'Ticket')] | //h2[contains(.,'Support') or contains(.,'Raise Ticket') or contains(.,'Ticket')] | //div[contains(@class,'font-') and contains(.,'Ticket')] | //button[contains(.,'New Ticket')]")
+    @FindBy(xpath = "//h1[contains(.,'Helpdesk') or contains(.,'Support') or contains(.,'Raise Ticket') or contains(.,'Ticket')] | //h2[contains(.,'Helpdesk') or contains(.,'Support') or contains(.,'Ticket')] | //button[contains(.,'New Ticket')]")
     private WebElement raiseTicketHeading;
 
     @FindBy(xpath = "//button[contains(.,'New Ticket')]")
@@ -55,9 +55,9 @@ public class RaiseTicket extends AbstractComponent {
     private List<WebElement> ticketRows;
 
     public void goToRaiseTicket() {
-        openSidebarSection("Support", "/support");
-        if (driver.getCurrentUrl().contains("404")) {
-            openSidebarSection("Raise Ticket", "/raise-ticket");
+        openSidebarSection("Helpdesk", "/support");
+        if (!driver.getCurrentUrl().contains("/support") && !driver.getCurrentUrl().contains("/raise-ticket")) {
+            openSidebarSection("Support", "/support");
         }
         waitForPageLoaded();
     }
@@ -69,7 +69,7 @@ public class RaiseTicket extends AbstractComponent {
         try {
             waitUtils.waitForVisibility(raiseTicketHeading);
         } catch (Exception e) {
-            waitUtils.waitForVisibility(By.xpath("//button[contains(.,'New Ticket')] | //input[contains(@placeholder,'Search')] | //h1[contains(.,'Support') or contains(.,'Ticket')]"));
+            waitUtils.waitForVisibility(By.xpath("//button[contains(.,'New Ticket')] | //input[contains(@placeholder,'Search')] | //h1[contains(.,'Helpdesk') or contains(.,'Support') or contains(.,'Ticket')]"));
         }
     }
 
@@ -79,10 +79,10 @@ public class RaiseTicket extends AbstractComponent {
             return raiseTicketHeading.getText().trim();
         } catch (Exception e) {
             try {
-                WebElement el = waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Support') or contains(.,'Ticket')] | //h2[contains(.,'Support') or contains(.,'Ticket')] | //*[contains(.,'Raise Ticket')]"));
+                WebElement el = waitUtils.waitForVisibility(By.xpath("//h1[contains(.,'Helpdesk') or contains(.,'Support') or contains(.,'Ticket')] | //h2[contains(.,'Helpdesk') or contains(.,'Support') or contains(.,'Ticket')]"));
                 return el.getText().trim();
             } catch (Exception ex) {
-                return "Support";
+                return "Helpdesk";
             }
         }
     }

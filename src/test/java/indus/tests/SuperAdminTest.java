@@ -91,27 +91,34 @@ public class SuperAdminTest extends BaseTest {
 	}
 
 	@Test(priority = 11, groups = {"Sanity", "Regression"}, dependsOnMethods = {"superAdmin_Login_With_2FA"})
-	@TestInfo(author = "Shiva", module = "Raise Ticket", description = "Verify SuperAdmin Raise Ticket modal and search")
+	@TestInfo(author = "Shiva", module = "Device Management", description = "Verify SuperAdmin Device Management tabs, Sign-in rules button, and search")
+	public void superAdmin_DeviceManagement_Validation() {
+		adminInsightsManagement.verifyDeviceManagement(true, softAssert);
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 12, groups = {"Sanity", "Regression"}, dependsOnMethods = {"superAdmin_Login_With_2FA"})
+	@TestInfo(author = "Shiva", module = "Helpdesk", description = "Verify SuperAdmin Helpdesk tabs, ticket modal, and search")
 	public void superAdmin_RaiseTicket_Validation() {
 		adminInsightsManagement.verifyRaiseTicketValidation(TICKET_DATA, softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 12, groups = {"Sanity", "Regression"}, dependsOnMethods = {"superAdmin_Login_With_2FA"})
+	@Test(priority = 13, groups = {"Sanity", "Regression"}, dependsOnMethods = {"superAdmin_Login_With_2FA"})
 	@TestInfo(author = "Shiva", module = "Profile", description = "Verify SuperAdmin Profile sections and Change Password modal")
 	public void superAdmin_Profile_Validation() {
 		adminInsightsManagement.verifyProfileAndChangePasswordModal(softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 13, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Create_Custom_Role_Positive"}, alwaysRun = true)
+	@Test(priority = 14, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Create_Custom_Role_Positive"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Role Management", description = "Clean delete of synthetic custom role created during suite")
 	public void superAdmin_Delete_Custom_Role_Cleanup() {
 		superAdminManagement.deleteCustomRoleAndVerify(createdCustomRoleName, softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 14, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Login_With_2FA"}, alwaysRun = true)
+	@Test(priority = 15, groups = {"Smoke", "Sanity", "Regression", "E2E"}, dependsOnMethods = {"superAdmin_Login_With_2FA"}, alwaysRun = true)
 	@TestInfo(author = "Shiva", module = "Logout", description = "Clean sign out from SuperAdmin portal")
 	public void superAdmin_SignOut() {
 		authManagement.signOut();

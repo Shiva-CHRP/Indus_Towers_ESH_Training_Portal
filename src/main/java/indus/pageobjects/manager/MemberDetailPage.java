@@ -48,8 +48,22 @@ public class MemberDetailPage extends AbstractComponent {
     private WebElement sendReminderSubmitButton;
 
     public String getMemberName() {
-        waitUtils.waitForVisibility(memberNameHeading);
-        return memberNameHeading.getText().trim();
+        try {
+            waitUtils.waitForUrlContains("/manager/team/");
+        } catch (Exception ignored) {
+        }
+        By headingBy = By.xpath("//main//h1[contains(@class,'font-bold')] | //main//h2[contains(@class,'font-bold')] | //div[.//p[contains(normalize-space(),'Team Member Overview')]]//h2");
+        return waitUtils.waitUntil(d -> {
+            try {
+                List<WebElement> els = d.findElements(headingBy);
+                if (!els.isEmpty() && els.get(0).isDisplayed()) {
+                    String txt = els.get(0).getText().trim();
+                    return txt.isEmpty() ? null : txt;
+                }
+            } catch (org.openqa.selenium.StaleElementReferenceException ignored) {
+            }
+            return null;
+        });
     }
 
     public int getAssignedCoursesCount() {

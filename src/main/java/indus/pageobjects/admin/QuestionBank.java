@@ -197,16 +197,33 @@ public class QuestionBank extends AbstractComponent {
 	@StepName("Select correct answer choice (A, B, C, or D)")
 	public void selectCorrectAnswer(String letter) {
 		int index = 0;
-		if (letter != null) {
-			String upper = letter.trim().toUpperCase();
-			if (upper.equals("B") || upper.equals("2")) index = 1;
-			else if (upper.equals("C") || upper.equals("3")) index = 2;
-			else if (upper.equals("D") || upper.equals("4")) index = 3;
+		String upper = "A";
+		if (letter != null && !letter.trim().isEmpty()) {
+			upper = letter.trim().toUpperCase();
+			if (upper.equals("B") || upper.equals("2")) { index = 1; upper = "B"; }
+			else if (upper.equals("C") || upper.equals("3")) { index = 2; upper = "C"; }
+			else if (upper.equals("D") || upper.equals("4")) { index = 3; upper = "D"; }
+			else { index = 0; upper = "A"; }
 		}
+
+		// Primary match: QuestionBankForm <input name="correct-answer" aria-label="Option X is the/a correct answer">
+		By exactRadioBy = By.xpath("//input[@name='correct-answer' and contains(@aria-label,'Option " + upper + " ')]");
+		List<WebElement> exactRadios = waitUtils.findElementsImmediate(exactRadioBy);
+		if (!exactRadios.isEmpty()) {
+			clickAndVerifyChoice(exactRadios.get(0), upper);
+			return;
+		}
+
+		List<WebElement> namedRadios = waitUtils.findElementsImmediate(By.xpath("//input[@name='correct-answer']"));
+		if (namedRadios.size() > index) {
+			clickAndVerifyChoice(namedRadios.get(index), upper);
+			return;
+		}
+
 		List<WebElement> radioBtns = waitUtils.findElementsImmediate(
 				By.xpath("//button[@role='radio'] | //input[@type='radio'] | //div[@role='radio']"));
 		if (radioBtns.size() > index) {
-			clickAndVerifyChoice(radioBtns.get(index), letter);
+			clickAndVerifyChoice(radioBtns.get(index), upper);
 			return;
 		}
 
@@ -216,13 +233,13 @@ public class QuestionBank extends AbstractComponent {
 						+ " | (//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/ancestor::div[contains(@class,'flex')][1]//button");
 		List<WebElement> rowRadios = waitUtils.findElementsImmediate(rowRadioBy);
 		if (!rowRadios.isEmpty()) {
-			clickAndVerifyChoice(rowRadios.get(0), letter);
+			clickAndVerifyChoice(rowRadios.get(0), upper);
 			return;
 		}
 
-		By letterBy = By.xpath("//button[normalize-space()='" + letter + "'] | //input[@value='" + letter + "'] | //label[contains(.,'" + letter + "')]//input");
+		By letterBy = By.xpath("//button[normalize-space()='" + upper + "'] | //input[@value='" + upper + "'] | //label[contains(.,'" + upper + "')]//input");
 		WebElement radio = waitUtils.waitForVisibility(letterBy);
-		clickAndVerifyChoice(radio, letter);
+		clickAndVerifyChoice(radio, upper);
 	}
 
 	private void clickAndVerifyChoice(WebElement radio, String letter) {
@@ -233,11 +250,21 @@ public class QuestionBank extends AbstractComponent {
 		} catch (Exception e) {
 			waitUtils.clickUsingJS(radio);
 		}
+		if (!isChoiceSelected(radio)) {
+			try {
+				waitUtils.clickUsingJS(radio);
+			} catch (Exception ignored) {
+			}
+		}
+		if (!isChoiceSelected(radio)) {
+			throw new IllegalStateException("Correct answer choice '" + letter + "' did not register as selected");
+		}
+	}
+
+	private boolean isChoiceSelected(WebElement radio) {
 		String ariaChecked = radio.getAttribute("aria-checked");
 		String dataState = radio.getAttribute("data-state");
-		if (!radio.isSelected() && !"true".equalsIgnoreCase(ariaChecked) && !"checked".equalsIgnoreCase(dataState)) {
-			waitUtils.clickUsingJS(radio);
-		}
+		return radio.isSelected() || "true".equalsIgnoreCase(ariaChecked) || "checked".equalsIgnoreCase(dataState);
 	}
 
 	@StepName("Check if real-time similarity alert banner is displayed")

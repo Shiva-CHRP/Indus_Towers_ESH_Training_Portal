@@ -203,37 +203,41 @@ public class QuestionBank extends AbstractComponent {
 			else if (upper.equals("C") || upper.equals("3")) index = 2;
 			else if (upper.equals("D") || upper.equals("4")) index = 3;
 		}
-		try {
-			List<WebElement> radioBtns = driver.findElements(By.xpath(
-					"//button[@role='radio'] | //input[@type='radio'] | //div[@role='radio']"));
-			if (radioBtns.size() > index) {
-				WebElement r = radioBtns.get(index);
-				waitUtils.scrollIntoView(r);
-				try { r.click(); } catch (Exception e) { waitUtils.clickUsingJS(r); }
-				return;
-			}
-		} catch (Exception ignored) {}
+		List<WebElement> radioBtns = waitUtils.findElementsImmediate(
+				By.xpath("//button[@role='radio'] | //input[@type='radio'] | //div[@role='radio']"));
+		if (radioBtns.size() > index) {
+			clickAndVerifyChoice(radioBtns.get(index), letter);
+			return;
+		}
 
-		try {
-			By rowRadioBy = By.xpath(
-					"(//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/preceding-sibling::button"
-					+ " | (//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/..//button"
-					+ " | (//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/ancestor::div[contains(@class,'flex')][1]//button");
-			List<WebElement> rowRadios = driver.findElements(rowRadioBy);
-			if (!rowRadios.isEmpty()) {
-				WebElement r = rowRadios.get(0);
-				waitUtils.scrollIntoView(r);
-				try { r.click(); } catch (Exception e) { waitUtils.clickUsingJS(r); }
-				return;
-			}
-		} catch (Exception ignored) {}
+		By rowRadioBy = By.xpath(
+				"(//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/preceding-sibling::button"
+						+ " | (//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/..//button"
+						+ " | (//input[contains(@placeholder,'Option')])[" + (index + 1) + "]/ancestor::div[contains(@class,'flex')][1]//button");
+		List<WebElement> rowRadios = waitUtils.findElementsImmediate(rowRadioBy);
+		if (!rowRadios.isEmpty()) {
+			clickAndVerifyChoice(rowRadios.get(0), letter);
+			return;
+		}
 
+		By letterBy = By.xpath("//button[normalize-space()='" + letter + "'] | //input[@value='" + letter + "'] | //label[contains(.,'" + letter + "')]//input");
+		WebElement radio = waitUtils.waitForVisibility(letterBy);
+		clickAndVerifyChoice(radio, letter);
+	}
+
+	private void clickAndVerifyChoice(WebElement radio, String letter) {
+		waitUtils.scrollIntoView(radio);
+		waitElementToBeClickable(radio);
 		try {
-			By letterBy = By.xpath("//button[normalize-space()='" + letter + "'] | //input[@value='" + letter + "'] | //label[contains(.,'" + letter + "')]//input");
-			WebElement radio = waitUtils.waitForVisibility(letterBy);
-			waitElementToBeClickable(radio);
-			try { radio.click(); } catch (Exception e) { waitUtils.clickUsingJS(radio); }
-		} catch (Exception ignored) {}
+			radio.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(radio);
+		}
+		String ariaChecked = radio.getAttribute("aria-checked");
+		String dataState = radio.getAttribute("data-state");
+		if (!radio.isSelected() && !"true".equalsIgnoreCase(ariaChecked) && !"checked".equalsIgnoreCase(dataState)) {
+			waitUtils.clickUsingJS(radio);
+		}
 	}
 
 	@StepName("Check if real-time similarity alert banner is displayed")

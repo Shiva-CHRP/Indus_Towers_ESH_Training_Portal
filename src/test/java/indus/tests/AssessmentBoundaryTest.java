@@ -23,14 +23,14 @@ public class AssessmentBoundaryTest extends BaseTest {
 		authManagement.loginAsAdmin();
 	}
 
-	@Test(priority = 2, groups = {"Sanity", "Regression", "Assessments", "Boundary", "P1"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"})
+	@Test(priority = 2, groups = {"Regression", "Assessments", "Boundary", "P1"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"})
 	@TestInfo(author = "Shiva", module = "Assessments", description = "Verify Assessment creation form enforces passing score boundary rules (0-100%)", priority = "P1")
 	public void assessment_Passing_Score_Boundary_Validation() {
 		assessmentManagement.verifyPassingScoreBoundariesOnly(softAssert);
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, groups = {"Regression", "Assessments", "Boundary", "P1"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"})
+	@Test(priority = 3, groups = {"Sanity", "Regression", "Assessments", "Boundary", "P1"}, dependsOnMethods = {"admin_Login_For_Assessment_Boundary"})
 	@TestInfo(author = "Shiva", module = "Assessments", description = "Verify Assessment form disables submission when Question Pool count is below minimum policy threshold", priority = "P1")
 	public void assessment_Question_Pool_Minimum_Threshold_Validation() {
 		assessmentManagement.verifyMinimumQuestionPoolThresholdOnly(

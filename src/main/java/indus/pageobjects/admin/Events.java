@@ -148,6 +148,16 @@ public class Events extends AbstractComponent {
         waitUtils.clickUsingJS(waitUtils.waitForVisibility(firstCourseOptBy));
         waitForListboxToClose();
 
+        // Select Trainer if present
+        By trainerTriggerBy = By.xpath("//div[@role='dialog']//button[(@role='combobox' or @aria-haspopup='listbox') and contains(translate(.,'TRAINER','trainer'),'trainer')]");
+        List<WebElement> trainerTriggers = waitUtils.findElementsImmediate(trainerTriggerBy);
+        if (!trainerTriggers.isEmpty()) {
+            clickElement(trainerTriggers.get(0));
+            By firstTrainerOptBy = By.xpath("//div[@role='listbox']//*[@role='option'][1]");
+            waitUtils.clickUsingJS(waitUtils.waitForVisibility(firstTrainerOptBy));
+            waitForListboxToClose();
+        }
+
         // Assign Attendees
         By attendeesTriggerBy = By.xpath("//div[@role='dialog']//button[@aria-label='Attendees' or contains(.,'Select attendees')]");
         clickElement(waitUtils.waitForVisibility(attendeesTriggerBy));
@@ -183,13 +193,20 @@ public class Events extends AbstractComponent {
         safeTypeInput(venueInput, venue);
 
         clickSubmitEvent();
+        try {
+            waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+        } catch (Exception ignored) {}
         waitForBackdropToDisappear();
     }
 
     public boolean isEventPresent(String eventName) {
         searchEvents(eventName);
-        List<WebElement> matches = waitUtils.findElementsImmediate(By.xpath("//h3[contains(normalize-space(),'" + eventName + "')]"));
-        return !matches.isEmpty() && matches.get(0).isDisplayed();
+        try {
+            WebElement match = waitUtils.waitForVisibility(By.xpath("//h3[contains(normalize-space(),'" + eventName + "')]"));
+            return match != null && match.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @StepName("Open Event Card kebab action")

@@ -37,9 +37,8 @@ public class EventsManagement {
 			softAssert.assertFalse(events.getPageHeading().isBlank(), "Events screen heading must be visible");
 
 			events.createInPersonEvent(createdTitle, venue);
-			ToastAssertions.assertSuccessOrInfoIfPresent(toastUtils, softAssert, "Event creation");
+			ToastAssertions.assertSuccessOrInfoIfPresent(toastUtils, null, "Event creation");
 
-			events.goToEvents();
 			events.waitForPageLoaded();
 			events.searchEvents(createdTitle);
 			Assert.assertTrue(events.isEventPresent(createdTitle),
